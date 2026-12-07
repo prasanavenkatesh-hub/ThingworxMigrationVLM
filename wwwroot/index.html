@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="css/dashboards/gas-leak.css?v=1">
     <link rel="stylesheet" href="css/dashboards/ems-renewable.css?v=3">
     <link rel="stylesheet" href="css/dashboards/eb-rtm.css?v=1">
-    <link rel="stylesheet" href="css/dashboards/overall-safety.css?v=3">
+    <link rel="stylesheet" href="css/dashboards/overall-safety.css?v=4">
     <link rel="stylesheet" href="css/reports/cylinder-head-leak.css?v=2">
     <link rel="stylesheet" href="css/reports/categorywise-rework.css?v=1">
     <link rel="stylesheet" href="css/reports/summary-report.css?v=2">
@@ -400,9 +400,9 @@
                     </select>
                 </div>
                 <div class="header-actions">
-                    <div class="mqtt-indicator unknown" id="mqttIndicator" title="Checking MQTT status...">
+                    <div class="mqtt-indicator unknown" id="mqttIndicator" title="Checking Kepware status...">
                         <span class="mqtt-indicator-dot"></span>
-                        <span class="mqtt-indicator-text" id="mqttIndicatorText">MQTT</span>
+                        <span class="mqtt-indicator-text" id="mqttIndicatorText">Kepware</span>
                     </div>
                     <select id="themeSelector" onchange="changeTheme()" class="select-royal"
                         style="margin-right: 15px; padding: 4px 8px; font-size: 13px; height: auto;">
@@ -3204,13 +3204,13 @@
 
         <script src="lib/chart.min.js"></script>
         <!-- App scripts: shared shell first, then one file per module -->
-        <script src="js/core.js?v=21"></script>
+        <script src="js/core.js?v=22"></script>
         <script src="js/app-write-mode.js?v=1"></script> <!-- TEMPORARY: AppWriteMode -->
-        <script src="js/dashboards/fire-hydrant.js?v=13"></script>
-        <script src="js/dashboards/gas-leak.js?v=1"></script>
+        <script src="js/dashboards/fire-hydrant.js?v=14"></script>
+        <script src="js/dashboards/gas-leak.js?v=2"></script>
         <script src="js/dashboards/ems-renewable.js?v=3"></script>
-        <script src="js/dashboards/eb-rtm.js?v=1"></script>
-        <script src="js/dashboards/overall-safety.js?v=2"></script>
+        <script src="js/dashboards/eb-rtm.js?v=2"></script>
+        <script src="js/dashboards/overall-safety.js?v=4"></script>
         <script src="js/reports/biometric.js?v=1"></script>
         <script src="js/reports/main-line.js?v=1"></script>
         <script src="js/reports/poke-yoke.js?v=1"></script>

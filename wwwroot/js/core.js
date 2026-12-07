@@ -1,5 +1,5 @@
 // =============================================================================================
-// core.js - shared shell for every screen: tab switching, logout, header (version, MQTT
+// core.js - shared shell for every screen: tab switching, logout, header (version, Kepware
 // indicator, line dropdown), generic helpers. Loaded first; each dashboard / report lives in its
 // own file under js/dashboards/ and js/reports/ (all classic scripts sharing the global scope).
 // =============================================================================================
@@ -259,9 +259,10 @@ async function loadMenuVisibility() {
 document.addEventListener('DOMContentLoaded', loadMenuVisibility);
 
 // ---------------------------------------------
-// Header MQTT indicator - polls GET /api/mqtt/status (in-memory, cheap) on every tab, not just
-// the dashboards, and summarizes all feeds (Fire Hydrant / Gas Leak / EB-RTM) into one pill.
-// Hover tooltip lists each feed's state and how long ago its last payload arrived.
+// Header Kepware indicator - polls GET /api/kepware/status (in-memory, cheap) on every tab, not
+// just the dashboards, and summarizes all Kepware (OPC UA) feeds (Fire Hydrant / Gas Leak / EMS /
+// EB-RTM / Overall Safety) into one pill. Hover tooltip lists each feed's state and how long ago
+// its last batch arrived. (Element ids / CSS classes keep their old "mqtt" names.)
 // ---------------------------------------------
 function mqttAgeText(secs) {
     if (secs === null || secs === undefined) return 'no data received yet';
@@ -278,23 +279,23 @@ function applyMqttIndicator(state, text, tooltip) {
     document.getElementById('mqttIndicatorText').textContent = text;
 }
 
-// Status is driven by whether data is actually arriving (server says a payload landed within
-// its stale window), not by whether the broker connection is open.
+// Status is driven by whether data is actually arriving (server says a batch landed within
+// its stale window), not by whether the OPC UA session is open.
 async function fetchMqttStatus() {
     try {
-        const res = await fetch('/api/mqtt/status');
+        const res = await fetch('/api/kepware/status');
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const feeds = await res.json();
         const up = feeds.filter(f => f.receiving).length;
         const tooltip = feeds.map(f => `${f.name}: ${f.receiving ? 'Receiving data' : 'No data'} (${mqttAgeText(f.secondsSinceLastData)})`).join('\n');
 
-        if (up === feeds.length) applyMqttIndicator('ok', 'MQTT OK', tooltip);
-        else if (up === 0) applyMqttIndicator('down', 'MQTT No Data', tooltip);
-        else applyMqttIndicator('partial', `MQTT ${up}/${feeds.length} Receiving`, tooltip);
+        if (up === feeds.length) applyMqttIndicator('ok', 'Kepware OK', tooltip);
+        else if (up === 0) applyMqttIndicator('down', 'Kepware No Data', tooltip);
+        else applyMqttIndicator('partial', `Kepware ${up}/${feeds.length} Receiving`, tooltip);
     } catch (e) {
         // Surface the actual failure (e.g. "HTTP 404" = server running a build without
-        // MqttStatusController) so it's diagnosable from the tooltip.
-        applyMqttIndicator('unknown', 'MQTT Unknown', `Could not get MQTT status from the server (${e.message})`);
+        // KepwareStatusController) so it's diagnosable from the tooltip.
+        applyMqttIndicator('unknown', 'Kepware Unknown', `Could not get the Kepware status from the server (${e.message})`);
     }
 }
 

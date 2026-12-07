@@ -1,7 +1,7 @@
 // ---------------------------------------------
 // EB Real Time Monitoring Dashboard - live via GET /api/ebrtm/status (fast poll, in-memory),
-// GET /api/ebrtm/history and GET /api/ebrtm/energy (slower poll, DB-backed). Backend bridges
-// the "vlmEnergyMonitoring" MQTT topic for the 33KV incomer meter (VLM_EMS.Meter4_SID7).
+// GET /api/ebrtm/history and GET /api/ebrtm/energy (slower poll, DB-backed). Backend reads
+// the EbRtm:Tags from Kepware over OPC UA for the 33KV incomer meter (VLM_EMS.Meter4_SID7).
 // ---------------------------------------------
 // Top filter tabs, mirroring the source mashup. 'all' = gauges + 2x2 trend grid; every other
 // tab swaps that for one large chart (#ebDetailView):

@@ -2,6 +2,9 @@
 bin/
 obj/
 
+# OPC UA certificate stores (KepwareOpcUa:CertificateStorePath) - created on first start, machine-specific
+pki/
+
 # IDE / editor
 .vs/
 .vscode/

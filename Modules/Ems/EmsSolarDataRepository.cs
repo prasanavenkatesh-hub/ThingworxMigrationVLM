@@ -4,7 +4,7 @@ using Microsoft.Data.SqlClient;
 namespace ControlTower.Services;
 
 // Reads/writes [ControlTowerVLM].[dbo].[SolarData] via SharedDataConnection (database name from appsettings) - one row per
-// day, inserted at 00:15 by EmsSolarMqttBackgroundService, holding that moment's cumulative
+// day, inserted at 00:15 by EmsSolarOpcUaFeed, holding that moment's cumulative
 // RealEnergy reading as the daily baseline for Today/Yesterday delta calculations. "id" has
 // no identity/default (same pattern as the FireHydrant tables), so MAX(id)+1 on insert.
 public class EmsSolarDataRepository

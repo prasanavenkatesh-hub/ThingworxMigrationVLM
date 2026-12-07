@@ -3,7 +3,7 @@
 // Port of the ThingWorx mashups RE_OverallLayout_MU (plant map + SYSTEM grid) and
 // RE_OverallLayout_Child_MU (one area card per PlantArea, tiles = RE_OverallLayout_Child_Tab_MU).
 // Data: GET /api/overallsafety/status (port of RE_SafetyHelper_TH GetPannelInfo + GetOverAll,
-// Modules/OverallSafety/), polled every RefreshSeconds while the tab is open; area header click ->
+// Modules/OverallSafety/; values from Kepware over OPC UA - shared KepwareOpcUa connection), polled every RefreshSeconds while the tab is open; area header click ->
 // GET /api/overallsafety/tags?area= (GetPannelTAGInfo). Which tiles each area has and which tags
 // they check is configured in appsettings.json -> OverallSafety.
 //
@@ -98,8 +98,8 @@ function osdSetBadge(state, lastReceived) {
     const badge = document.getElementById('osdStatusBadge');
     if (!badge) return;
     const map = {
-        live:   ['Live', 'live', lastReceived ? 'Last MQTT data: ' + new Date(lastReceived).toLocaleString() : ''],
-        nodata: ['No MQTT data', 'nodata', 'Nothing received from Kepware since the app started'],
+        live:   ['Live', 'live', lastReceived ? 'Last data from Kepware (OPC UA): ' + new Date(lastReceived).toLocaleString() : ''],
+        nodata: ['No Kepware data', 'nodata', 'Nothing received from Kepware (OPC UA) since the app started'],
         error:  ['Offline', 'error', 'The server did not answer']
     };
     const [text, cls, tip] = map[state] || map.error;

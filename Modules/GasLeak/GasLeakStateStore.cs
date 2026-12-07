@@ -2,19 +2,16 @@ using ControlTower.Models;
 
 namespace ControlTower.Services;
 
-// Thread-safe holder for the latest LPG Gas Leak Yard snapshot, built from the
-// "VallamGasLeakTopic" MQTT topic by GasLeakMqttBackgroundService and read by GasLeakController.
+// Thread-safe holder for the latest LPG Gas Leak Yard snapshot, built from the Kepware tags in
+// GasLeak:Tags by GasLeakOpcUaFeed and read by GasLeakController.
 // Mirrors FireHydrantStateStore's shape/locking pattern.
-//
-// Tag ids are hardcoded here (matching FireHydrantStateStore's convention) rather than routed
-// through a config-driven tag map - these are fixed, already-confirmed Kepware tag paths from
-// the original GasSentry project's appsettings.json.
 public class GasLeakStateStore
 {
     private readonly object _lock = new();
     private GasLeakStatus _status = CreateDefault();
+    private readonly GasLeakTagSettings _tags;
 
-    // Server clock time (UTC) the last MQTT payload was processed - used by the header MQTT
+    // Server clock time (UTC) the last Kepware batch was processed - used by the header Kepware
     // indicator to judge whether data is actually flowing, independent of Kepware's clock.
     private DateTime? _lastReceivedUtc;
 
@@ -25,17 +22,16 @@ public class GasLeakStateStore
 
     // Tags whose quality is checked to compute TagQualityAlert - "did any tag we currently map
     // report q:false in the last batch?", recomputed fresh every message (not accumulated).
-    private static readonly HashSet<string> MappedTagIds = new()
+    // (= every tag in GasLeak:Tags; add the 4 valve-open-status tags there once known.)
+    private readonly HashSet<string> MappedTagIds;
+
+    public GasLeakStateStore(IConfiguration config)
     {
-        "GasLeak.Leak.LPG Lot yard1",
-        "GasLeak.Leak.LPG Lot yard2",
-        "PS_GasLeak.PaintShop2.GasDetector.StatusGas/GAS_DETECTOR_HEALTY_HWG_3",
-        "PS_GasLeak.PaintShop2.GasDetector.StatusGas/GAS_DETECTOR_HEALTY_HWG_4",
-        "PS_GasLeak.PaintShop2.GasDetector.StatusGas/GAS_DETECTOR_HEALTY_HEATUP_ZONE_OVEN",
-        "PS_GasLeak.PaintShop2.GasDetector.StatusGas/GAS_DETECTOR_HEALTY_HOLDUP_ZONE_OVEN",
-        "FireHydrant.Hydrant.SprinklerTank"
-        // TODO: add the 4 valve-open-status tag ids here once known (see UpdateFromPayload).
-    };
+        _tags = config.GetSection("GasLeak:Tags").Get<GasLeakTagSettings>() ?? new GasLeakTagSettings();
+        MappedTagIds = _tags.All().Where(t => !string.IsNullOrWhiteSpace(t)).ToHashSet(StringComparer.Ordinal);
+    }
+
+    public GasLeakTagSettings Tags => _tags;
 
     public GasLeakStatus GetStatus()
     {
@@ -53,7 +49,7 @@ public class GasLeakStateStore
         }
     }
 
-    public void UpdateFromPayload(MqttGasLeakPayload payload)
+    public void UpdateFromPayload(KepwareGasLeakPayload payload)
     {
         lock (_lock)
         {
@@ -65,39 +61,33 @@ public class GasLeakStateStore
                 if (MappedTagIds.Contains(tag.Id) && !tag.Q)
                     anyMappedTagHadBadQuality = true;
 
-                switch (tag.Id)
+                if (string.IsNullOrEmpty(tag.Id)) continue;
+
+                if (tag.Id == _tags.Lot1)
                 {
-                    case "GasLeak.Leak.LPG Lot yard1":
-                        if (KepwareValueParser.TryParseDouble(tag.V, out var lot1)) ApplyZone(s.Lot1, lot1);
-                        break;
-                    case "GasLeak.Leak.LPG Lot yard2":
-                        if (KepwareValueParser.TryParseDouble(tag.V, out var lot2)) ApplyZone(s.Lot2, lot2);
-                        break;
-
-                    // FireHydrant.Hydrant.SprinklerTank reports a raw value 100x the actual bar
-                    // reading (e.g. 747 -> 7.47 bar) - same convention as the Fire Hydrant gauges.
-                    case "FireHydrant.Hydrant.SprinklerTank":
-                        if (KepwareValueParser.TryParseDouble(tag.V, out var pressure)) s.SprinklerPressure = Math.Round(pressure / 100.0, 2);
-                        break;
-
-                    case "PS_GasLeak.PaintShop2.GasDetector.StatusGas/GAS_DETECTOR_HEALTY_HWG_3":
-                        SetHealthy(s.PaintShop2, "HWG - 3", tag.V);
-                        break;
-                    case "PS_GasLeak.PaintShop2.GasDetector.StatusGas/GAS_DETECTOR_HEALTY_HWG_4":
-                        SetHealthy(s.PaintShop2, "HWG - 4", tag.V);
-                        break;
-                    case "PS_GasLeak.PaintShop2.GasDetector.StatusGas/GAS_DETECTOR_HEALTY_HEATUP_ZONE_OVEN":
-                        SetHealthy(s.PaintShop2, "PTCED - 2 Heat up", tag.V);
-                        break;
-                    case "PS_GasLeak.PaintShop2.GasDetector.StatusGas/GAS_DETECTOR_HEALTY_HOLDUP_ZONE_OVEN":
-                        SetHealthy(s.PaintShop2, "PTCED - 2 Hold up", tag.V);
-                        break;
-
-                    // TODO: valve-open-status tags for Lot1/Lot2/PaintShop1/PaintShop2 aren't
-                    // known yet (see original GasSentry appsettings.json's REPLACE_WITH_* keys).
-                    // Add cases here once Kepware's real tag ids for these are confirmed; until
-                    // then each zone's ValveOpen stays at its CreateDefault() value (true).
+                    if (KepwareValueParser.TryParseDouble(tag.V, out var lot1)) ApplyZone(s.Lot1, lot1);
                 }
+                else if (tag.Id == _tags.Lot2)
+                {
+                    if (KepwareValueParser.TryParseDouble(tag.V, out var lot2)) ApplyZone(s.Lot2, lot2);
+                }
+                // The sprinkler pressure tag reports a raw value 100x the actual bar
+                // reading (e.g. 747 -> 7.47 bar) - same convention as the Fire Hydrant gauges.
+                else if (tag.Id == _tags.SprinklerPressure)
+                {
+                    if (KepwareValueParser.TryParseDouble(tag.V, out var pressure)) s.SprinklerPressure = Math.Round(pressure / 100.0, 2);
+                }
+                else
+                {
+                    // GasLeak:Tags:PaintShop2 = status row name ("HWG - 3", "PTCED - 2 Heat up", ...) -> tag.
+                    foreach (var (pointName, tagId) in _tags.PaintShop2)
+                        if (tag.Id == tagId) SetHealthy(s.PaintShop2, pointName, tag.V);
+                }
+
+                // TODO: valve-open-status tags for Lot1/Lot2/PaintShop1/PaintShop2 aren't
+                // known yet (see original GasSentry appsettings.json's REPLACE_WITH_* keys).
+                // Add them to GasLeak:Tags and here once Kepware's real tag ids are confirmed;
+                // until then each zone's ValveOpen stays at its CreateDefault() value (true).
             }
 
             s.TagQualityAlert = anyMappedTagHadBadQuality;

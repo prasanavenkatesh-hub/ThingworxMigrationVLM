@@ -1,6 +1,6 @@
 // ---------------------------------------------
-// LPG Gas Leak Monitoring - live via GET /api/gasleak/status (backend bridges the plant MQTT
-// broker, see GasLeakMqttBackgroundService). Ported from the standalone GasSentry project
+// LPG Gas Leak Monitoring - live via GET /api/gasleak/status (backend reads the GasLeak:Tags
+// from Kepware over OPC UA, see GasLeakOpcUaFeed). Ported from the standalone GasSentry project
 // (originally React/JSX) into vanilla JS/DOM updates matching this app's house style; exact
 // coordinates/thresholds carried over unchanged from that project's app.js.
 // ---------------------------------------------
@@ -132,7 +132,7 @@ async function gasleakToggleValve(target) {
 }
 
 function gasleakOpenAssetInfo(name) {
-    alert(`${name}\n\nLive property detail for this asset will be wired up once its tag is mapped in the Kepware/MQTT configuration.`);
+    alert(`${name}\n\nLive property detail for this asset will be wired up once its tag is mapped in the Kepware configuration.`);
 }
 
 function gasleakUpdateBellBadge(count) {

@@ -40,11 +40,30 @@ public class GasLeakStatus
     public GasLeakPaintShopDto PaintShop2 { get; set; } = new();
 }
 
-// Raw payload shape published on the "VallamGasLeakTopic" MQTT topic (Kepware IoT Gateway
-// batch format). V is JsonElement rather than double - unlike the Fire Hydrant topics, this
-// one has been observed sending "v":"" (an empty string) for a bad-quality tag, which would
-// throw a JSON deserialization exception if V were declared as a plain double.
-public class MqttGasLeakValue
+// Kepware tag ids (appsettings "GasLeak:Tags"). PaintShop2 = Paint Shop 2 status row name -> its
+// "detector healthy" tag.
+public class GasLeakTagSettings
+{
+    public string Lot1 { get; set; } = "";
+    public string Lot2 { get; set; } = "";
+    public string SprinklerPressure { get; set; } = "";   // raw x100 (747 = 7.47 bar)
+    public Dictionary<string, string> PaintShop2 { get; set; } = new();
+
+    public IEnumerable<string> All() => new[] { Lot1, Lot2, SprinklerPressure }.Concat(PaintShop2.Values);
+}
+
+// Lot 1 / Lot 2 valve command (appsettings "GasLeak:ValveCommands:lot1" / "lot2"): the Kepware tag
+// written over OPC UA and the values for open / close. Empty Tag = button answers "not configured".
+public class GasLeakValveCommandSettings
+{
+    public string Tag { get; set; } = "";
+    public string OpenValue { get; set; } = "OPEN";
+    public string CloseValue { get; set; } = "CLOSE";
+}
+
+// One Kepware batch (id / v / q / t, as the former "VallamGasLeakTopic" MQTT message), filled by
+// GasLeakOpcUaFeed. V is a JsonElement: a Bad-quality tag has "" (as the MQTT agent sent it).
+public class KepwareGasLeakValue
 {
     public string Id { get; set; } = "";
     public JsonElement V { get; set; }
@@ -52,8 +71,8 @@ public class MqttGasLeakValue
     public long T { get; set; }
 }
 
-public class MqttGasLeakPayload
+public class KepwareGasLeakPayload
 {
     public long Timestamp { get; set; }
-    public List<MqttGasLeakValue> Values { get; set; } = new();
+    public List<KepwareGasLeakValue> Values { get; set; } = new();
 }

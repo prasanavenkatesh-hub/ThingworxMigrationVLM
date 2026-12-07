@@ -2,7 +2,7 @@ using ControlTower.Models;
 
 namespace ControlTower.Services;
 
-// Thread-safe holder for the latest live solar reading from vlmsolarlivetag (2 feeder meters).
+// Thread-safe holder for the latest live solar reading of the 2 feeder meters (tags in Ems:Tags).
 // Keeps last-good raw values per tag rather than a computed snapshot, so a message missing one
 // tag doesn't zero out the others (same pattern as FireHydrantStateStore).
 public class EmsSolarStateStore
@@ -11,26 +11,31 @@ public class EmsSolarStateStore
     private double _activePower1, _activePower2, _realEnergy1, _realEnergy2;
     private bool _connected;
     private long _lastUpdated;
-    // Server clock time (UTC) the last MQTT payload was processed - used by the header MQTT
+    // Server clock time (UTC) the last Kepware batch was processed - used by the header Kepware
     // indicator to judge whether data is actually flowing, independent of Kepware's clock.
     private DateTime? _lastReceivedUtc;
+    private readonly EmsTagSettings _tags;
+
+    public EmsSolarStateStore(IConfiguration config)
+    {
+        _tags = config.GetSection("Ems:Tags").Get<EmsTagSettings>() ?? new EmsTagSettings();
+    }
+
+    public EmsTagSettings Tags => _tags;
 
     public void SetConnected(bool connected) { lock (_lock) _connected = connected; }
 
-    public void UpdateFromPayload(MqttEmsPayload payload)
+    public void UpdateFromPayload(KepwareEmsPayload payload)
     {
         lock (_lock)
         {
             foreach (var v in payload.Values)
             {
-                if (!v.Q) continue;
-                switch (v.Id)
-                {
-                    case "VLM_EMS.Meter118_SolarFd1.Active power": _activePower1 = v.V; break;
-                    case "VLM_EMS.Meter109_SolarFd2.Active power": _activePower2 = v.V; break;
-                    case "VLM_EMS.Meter118_SolarFd1.FWD Real Energy": _realEnergy1 = v.V; break;
-                    case "VLM_EMS.Meter109_SolarFd2.FWD Real Energy": _realEnergy2 = v.V; break;
-                }
+                if (!v.Q || string.IsNullOrEmpty(v.Id)) continue;
+                if (v.Id == _tags.Feeder1ActivePower) _activePower1 = v.V;
+                else if (v.Id == _tags.Feeder2ActivePower) _activePower2 = v.V;
+                else if (v.Id == _tags.Feeder1RealEnergy) _realEnergy1 = v.V;
+                else if (v.Id == _tags.Feeder2RealEnergy) _realEnergy2 = v.V;
             }
             _connected = true;
             _lastUpdated = payload.Timestamp;

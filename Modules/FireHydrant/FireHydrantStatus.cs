@@ -44,9 +44,38 @@ public class FireHydrantStatus
     public List<FireHydrantPressurePointDto> PressurePoints { get; set; } = new();
 }
 
-// Raw payload shape published on both the "vlmfirehydrantpumproom" and
-// "vlmfirehydrantotherlocation" MQTT topics.
-public class MqttHydrantValue
+// Kepware tag ids (appsettings "FireHydrant:Tags"). PumpRoom = tanks / gauges / pumps (the former
+// "vlmfirehydrantpumproom" MQTT topic: also drives the pump count / duration loggers);
+// OtherLocations = shopfloor pressure point key -> tag (the former "vlmfirehydrantotherlocation").
+public class FireHydrantTagSettings
+{
+    public FireHydrantPumpRoomTags PumpRoom { get; set; } = new();
+    public Dictionary<string, string> OtherLocations { get; set; } = new();
+}
+
+public class FireHydrantPumpRoomTags
+{
+    public string WaterTank1 { get; set; } = "";
+    public string WaterTank2 { get; set; } = "";
+    public string DieselTank { get; set; } = "";
+    public string HydrantPressure { get; set; } = "";     // raw x100 (747 = 7.47 bar)
+    public string SprinklerPressure { get; set; } = "";   // raw x100
+    // pump id (diesel / hmain / hjockey / sjockey / smain) -> its tags
+    public Dictionary<string, FireHydrantPumpTags> Pumps { get; set; } = new();
+
+    public IEnumerable<string> All() =>
+        new[] { WaterTank1, WaterTank2, DieselTank, HydrantPressure, SprinklerPressure }
+            .Concat(Pumps.Values.SelectMany(p => new[] { p.Running, p.Count }));
+}
+
+public class FireHydrantPumpTags
+{
+    public string Running { get; set; } = "";   // non-zero = running
+    public string Count { get; set; } = "";     // cumulative start count
+}
+
+// One Kepware batch (id / v / q / t, as the former MQTT message), filled by FireHydrantOpcUaFeed.
+public class KepwareHydrantValue
 {
     public string Id { get; set; } = "";
     public double V { get; set; }
@@ -54,8 +83,8 @@ public class MqttHydrantValue
     public long T { get; set; }
 }
 
-public class MqttHydrantPayload
+public class KepwareHydrantPayload
 {
     public long Timestamp { get; set; }
-    public List<MqttHydrantValue> Values { get; set; } = new();
+    public List<KepwareHydrantValue> Values { get; set; } = new();
 }

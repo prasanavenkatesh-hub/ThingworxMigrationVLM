@@ -470,8 +470,9 @@
 }
 
 /* Explicit colours: the shell light-mode table rules must not reach this (always dark) pop-up. */
-#osdModal .osd-modal-body td { color: #e5e5e5; background: transparent; }
-#osdModal .osd-modal-body th { color: #f3c84b; background: transparent; }
+/* !important: style.v2.css forces dark table text with !important in light mode (body.light-mode td / th). */
+#osdModal .osd-modal-body td { color: #e5e5e5 !important; background: transparent !important; border-color: #3a3a3a !important; }
+#osdModal .osd-modal-body th { color: #f3c84b !important; background: transparent !important; border-color: #4a4a4a !important; }
 
 .osd-quality {
     padding: 1px 8px;

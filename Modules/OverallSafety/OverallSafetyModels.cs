@@ -6,9 +6,8 @@ namespace ControlTower.Models;
 
 public class OverallSafetySettings
 {
-    public OverallSafetyMqttSettings Mqtt { get; set; } = new();
     public int RefreshSeconds { get; set; } = 5;
-    // A tag counts as UNKNOWN (no data) when its topic has delivered nothing for this long.
+    // A tag counts as UNKNOWN (no data) when no Kepware batch has arrived for this long.
     public int StaleAfterSeconds { get; set; } = 60;
     public OverallSafetyHydrantSettings Hydrant { get; set; } = new();
     public OverallSafetyGasSettings Gas { get; set; } = new();
@@ -17,13 +16,6 @@ public class OverallSafetySettings
     // PlantArea code (as the ThingWorx mashup's PlantArea parameter, e.g. "LPG YARD") -> its tiles.
     public Dictionary<string, List<OverallSafetyTileSettings>> Areas { get; set; } = new();
     public List<OverallSafetySystemSettings> Systems { get; set; } = new();
-}
-
-public class OverallSafetyMqttSettings
-{
-    public string? Host { get; set; }
-    public int? Port { get; set; }
-    public List<string> Topics { get; set; } = new();
 }
 
 // ThingWorx: pressure good when > 5 and < 8 bar (both limits exclusive).
@@ -79,7 +71,7 @@ public class OverallSafetyStatusDto
     public int RefreshSeconds { get; set; }
     public Dictionary<string, List<OverallSafetyTileDto>> Areas { get; set; } = new();
     public List<OverallSafetySystemDto> Systems { get; set; } = new();
-    public DateTime? LastReceived { get; set; }      // server-local time of the last MQTT payload
+    public DateTime? LastReceived { get; set; }      // server-local time of the last Kepware (OPC UA) batch
 }
 
 public class OverallSafetyTileDto
@@ -107,15 +99,15 @@ public class OverallSafetyAreaTagDto
     public DateTime? Received { get; set; }          // server-local time the tag last arrived
 }
 
-// ---- MQTT payload (Kepware batch JSON) --------------------------------------------------------
+// ---- Kepware batch (id / v / q / t, as the former MQTT message), filled by OverallSafetyOpcUaFeed --
 
-public class OverallSafetyMqttPayload
+public class OverallSafetyKepwarePayload
 {
     public long Timestamp { get; set; }
-    public List<OverallSafetyMqttValue> Values { get; set; } = new();
+    public List<OverallSafetyKepwareValue> Values { get; set; } = new();
 }
 
-public class OverallSafetyMqttValue
+public class OverallSafetyKepwareValue
 {
     public string Id { get; set; } = "";
     public JsonElement V { get; set; }              // number / bool / "" (bad quality)

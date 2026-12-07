@@ -1,6 +1,6 @@
 // ---------------------------------------------
-// Fire Hydrant Monitoring SCADA - live via GET /api/firehydrant/status (backend bridges the
-// plant MQTT broker). These constants seed the initial shapes render*() functions expect;
+// Fire Hydrant Monitoring SCADA - live via GET /api/firehydrant/status (backend reads the
+// FireHydrant:Tags from Kepware over OPC UA). These constants seed the initial shapes render*() functions expect;
 // fetchFireHydrantStatus() mutates them in place once polling starts.
 // ---------------------------------------------
 const SCADA_TANKS = [

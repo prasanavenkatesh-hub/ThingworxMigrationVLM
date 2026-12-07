@@ -2,17 +2,25 @@ using ControlTower.Models;
 
 namespace ControlTower.Services;
 
-// Thread-safe holder for the latest Fire Hydrant SCADA snapshot, built from the
-// "vlmfirehydrantpumproom" and "vlmfirehydrantotherlocation" MQTT topics by
-// FireHydrantMqttBackgroundService and read by FireHydrantController.
+// Thread-safe holder for the latest Fire Hydrant SCADA snapshot, built from the Kepware tags in
+// FireHydrant:Tags (PumpRoom / OtherLocations batches) by FireHydrantOpcUaFeed and read by
+// FireHydrantController.
 public class FireHydrantStateStore
 {
     private readonly object _lock = new();
     private FireHydrantStatus _status = CreateDefault();
+    private readonly FireHydrantTagSettings _tags;
 
-    // Server clock time (UTC) the last MQTT payload (either topic) was processed - used by the
-    // header MQTT indicator to judge whether data is actually flowing, independent of Kepware's clock.
+    // Server clock time (UTC) the last Kepware batch (either group) was processed - used by the
+    // header Kepware indicator to judge whether data is actually flowing, independent of Kepware's clock.
     private DateTime? _lastReceivedUtc;
+
+    public FireHydrantStateStore(IConfiguration config)
+    {
+        _tags = config.GetSection("FireHydrant:Tags").Get<FireHydrantTagSettings>() ?? new FireHydrantTagSettings();
+    }
+
+    public FireHydrantTagSettings Tags => _tags;
 
     public DateTime? LastReceivedUtc
     {
@@ -35,7 +43,7 @@ public class FireHydrantStateStore
         }
     }
 
-    public void UpdateFromPayload(MqttHydrantPayload payload)
+    public void UpdateFromPayload(KepwareHydrantPayload payload)
     {
         lock (_lock)
         {
@@ -47,25 +55,20 @@ public class FireHydrantStateStore
 
             var s = _status;
 
-            if (byId.TryGetValue("FireHydrant.Hydrant.Fire Tank1", out var t1)) s.Tanks[0].Level = t1;
-            if (byId.TryGetValue("FireHydrant.Hydrant.Fire Tank2", out var t2)) s.Tanks[1].Level = t2;
-            if (byId.TryGetValue("FireHydrant.Hydrant.DieselTank", out var dt)) s.Diesel.Level = dt;
+            var t = _tags.PumpRoom;
+            if (byId.TryGetValue(t.WaterTank1, out var t1)) s.Tanks[0].Level = t1;
+            if (byId.TryGetValue(t.WaterTank2, out var t2)) s.Tanks[1].Level = t2;
+            if (byId.TryGetValue(t.DieselTank, out var dt)) s.Diesel.Level = dt;
 
             // Raw pressure transmitter values are scaled x100 (0-1000 -> 0-10 bar).
-            if (byId.TryGetValue("FireHydrant.Hydrant.HydrantTank", out var hp)) s.Gauges[0].Value = Math.Round(hp / 100.0, 2);
-            if (byId.TryGetValue("FireHydrant.Hydrant.SprinklerTank", out var sp)) s.Gauges[1].Value = Math.Round(sp / 100.0, 2);
+            if (byId.TryGetValue(t.HydrantPressure, out var hp)) s.Gauges[0].Value = Math.Round(hp / 100.0, 2);
+            if (byId.TryGetValue(t.SprinklerPressure, out var sp)) s.Gauges[1].Value = Math.Round(sp / 100.0, 2);
 
-            SetRunning(s, "diesel", byId, "FireHydrant.Hydrant.Diesel Tank On\\Off status");
-            SetRunning(s, "hmain", byId, "FireHydrant.Hydrant.Hydrant Pump On\\Off status");
-            SetRunning(s, "hjockey", byId, "FireHydrant.Hydrant.Jockey Pump1 On\\Off status");
-            SetRunning(s, "sjockey", byId, "FireHydrant.Hydrant.Jockey Pump2 On\\Off status");
-            SetRunning(s, "smain", byId, "FireHydrant.Hydrant.Sprinkler Pump On\\Off status");
-
-            SetCount(s, "diesel", byId, "FireHydrant.Hydrant.DieselTankcount");
-            SetCount(s, "hmain", byId, "FireHydrant.Hydrant.Hydrant Count");
-            SetCount(s, "hjockey", byId, "FireHydrant.Hydrant.Jockey Pump 1");
-            SetCount(s, "sjockey", byId, "FireHydrant.Hydrant.Jockey Pump 2");
-            SetCount(s, "smain", byId, "FireHydrant.Hydrant.Sprinkler Count");
+            foreach (var (pumpId, pumpTags) in t.Pumps)
+            {
+                SetRunning(s, pumpId, byId, pumpTags.Running);
+                SetCount(s, pumpId, byId, pumpTags.Count);
+            }
 
             // Fire Hydrant shopfloor pressure point mirrors the Hydrant Pressure gauge.
             SetPressurePoint(s, "fh", s.Gauges[0].Value);
@@ -76,7 +79,7 @@ public class FireHydrantStateStore
         }
     }
 
-    public void UpdateFromOtherLocationsPayload(MqttHydrantPayload payload)
+    public void UpdateFromOtherLocationsPayload(KepwareHydrantPayload payload)
     {
         lock (_lock)
         {
@@ -89,15 +92,9 @@ public class FireHydrantStateStore
 
             var s = _status;
 
-            if (byId.TryGetValue("Firehydrant_otherLocations.EV.EV", out var ev)) SetPressurePoint(s, "ev", ev);
-            if (byId.TryGetValue("Firehydrant_otherLocations.G120.G120", out var g120)) SetPressurePoint(s, "g120", g120);
-            if (byId.TryGetValue("Firehydrant_otherLocations.VA_PT.MS", out var ms)) SetPressurePoint(s, "machine", ms);
-            if (byId.TryGetValue("Firehydrant_otherLocations.Canteen.Canteen", out var canteen)) SetPressurePoint(s, "canteen", canteen);
-            if (byId.TryGetValue("Firehydrant_otherLocations.VA_PT.EA", out var ea)) SetPressurePoint(s, "engine", ea);
-            if (byId.TryGetValue("Firehydrant_otherLocations.PS.PS2", out var ps2)) SetPressurePoint(s, "paint2", ps2);
-            if (byId.TryGetValue("Firehydrant_otherLocations.VA_PT.VA", out var va)) SetPressurePoint(s, "vehicle", va);
-            if (byId.TryGetValue("Firehydrant_otherLocations.PS.PS1", out var ps1)) SetPressurePoint(s, "paint1", ps1);
-            if (byId.TryGetValue("Firehydrant_otherLocations.DCD.WaterPressure", out var dcd)) SetPressurePoint(s, "warehouse", dcd);
+            // FireHydrant:Tags:OtherLocations = pressure point key (ev, g120, machine, ...) -> tag.
+            foreach (var (key, tagId) in _tags.OtherLocations)
+                if (byId.TryGetValue(tagId, out var value)) SetPressurePoint(s, key, value);
         }
     }
 
@@ -142,7 +139,7 @@ public class FireHydrantStateStore
             new() { Id = "hydrant", Label = "Hydrant Pressure (bar)", Value = 0, Max = 10 },
             new() { Id = "sprinkler", Label = "Sprinkler Pressure (bar)", Value = 0, Max = 10 }
         ],
-        // "ro" and "mrs" have no MQTT source yet, so they stay null (shown as "--").
+        // "ro" and "mrs" have no Kepware tag yet, so they stay null (shown as "--").
         PressurePoints =
         [
             new() { Key = "ev", Value = null },

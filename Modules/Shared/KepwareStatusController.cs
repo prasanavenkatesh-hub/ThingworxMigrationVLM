@@ -3,14 +3,15 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ControlTower.Controllers;
 
-// Aggregated health of every dashboard's MQTT feed, for the header's MQTT indicator. A feed
-// counts as good only if data is actually arriving - i.e. a payload was processed within the
-// last Mqtt:StaleAfterSeconds (default 60) - not merely if the broker connection is open.
-// Ages are measured on the server's own clock (when each payload was received), so a skewed
+// Aggregated health of every dashboard's Kepware feed, for the header's "Kepware" indicator. A
+// feed counts as good only if data is actually arriving - i.e. a batch was processed within the
+// last KepwareOpcUa:StaleAfterSeconds (default 60) - not merely if the OPC UA session is open.
+// Ages are measured on the server's own clock (when each batch was received), so a skewed
 // Kepware clock can't make a live feed look stale or vice versa. Read-only and in-memory.
+// (Was MqttStatusController / GET /api/mqtt/status until the move from MQTT to OPC UA, 2026-12-07.)
 [ApiController]
-[Route("api/mqtt")]
-public class MqttStatusController : ControllerBase
+[Route("api/kepware")]
+public class KepwareStatusController : ControllerBase
 {
     private readonly FireHydrantStateStore _fireHydrant;
     private readonly GasLeakStateStore _gasLeak;
@@ -19,20 +20,20 @@ public class MqttStatusController : ControllerBase
     private readonly OverallSafetyTagStore _overallSafety;
     private readonly double _staleAfterSeconds;
 
-    public MqttStatusController(FireHydrantStateStore fireHydrant, GasLeakStateStore gasLeak, EbRtmStateStore ebRtm, EmsSolarStateStore emsSolar, OverallSafetyTagStore overallSafety, IConfiguration config)
+    public KepwareStatusController(FireHydrantStateStore fireHydrant, GasLeakStateStore gasLeak, EbRtmStateStore ebRtm, EmsSolarStateStore emsSolar, OverallSafetyTagStore overallSafety, IConfiguration config)
     {
         _fireHydrant = fireHydrant;
         _gasLeak = gasLeak;
         _ebRtm = ebRtm;
         _emsSolar = emsSolar;
         _overallSafety = overallSafety;
-        _staleAfterSeconds = config.GetValue<double?>("Mqtt:StaleAfterSeconds") ?? 60;
+        _staleAfterSeconds = config.GetValue<double?>("KepwareOpcUa:StaleAfterSeconds") ?? 60;
     }
 
     [HttpGet("status")]
-    public ActionResult<List<MqttFeedStatusDto>> GetStatus()
+    public ActionResult<List<KepwareFeedStatusDto>> GetStatus()
     {
-        return Ok(new List<MqttFeedStatusDto>
+        return Ok(new List<KepwareFeedStatusDto>
         {
             Build("Fire Hydrant", _fireHydrant.LastReceivedUtc),
             Build("LPG Gas Leak", _gasLeak.LastReceivedUtc),
@@ -42,10 +43,10 @@ public class MqttStatusController : ControllerBase
         });
     }
 
-    private MqttFeedStatusDto Build(string name, DateTime? lastReceivedUtc)
+    private KepwareFeedStatusDto Build(string name, DateTime? lastReceivedUtc)
     {
         double? age = lastReceivedUtc.HasValue ? Math.Max(0, (DateTime.UtcNow - lastReceivedUtc.Value).TotalSeconds) : null;
-        return new MqttFeedStatusDto
+        return new KepwareFeedStatusDto
         {
             Name = name,
             Receiving = age.HasValue && age.Value <= _staleAfterSeconds,
@@ -54,7 +55,7 @@ public class MqttStatusController : ControllerBase
     }
 }
 
-public class MqttFeedStatusDto
+public class KepwareFeedStatusDto
 {
     public string Name { get; set; } = "";
     public bool Receiving { get; set; }                 // data arrived within the stale window

@@ -11,14 +11,14 @@ public class GasLeakController : ControllerBase
     private readonly GasLeakStateStore _store;
     private readonly GasLeakAlertRepository _alertRepo;
     private readonly GasLeakAlertMonitor _alertMonitor;
-    private readonly GasLeakMqttBackgroundService _mqtt;
+    private readonly GasLeakOpcUaFeed _feed;
 
-    public GasLeakController(GasLeakStateStore store, GasLeakAlertRepository alertRepo, GasLeakAlertMonitor alertMonitor, GasLeakMqttBackgroundService mqtt)
+    public GasLeakController(GasLeakStateStore store, GasLeakAlertRepository alertRepo, GasLeakAlertMonitor alertMonitor, GasLeakOpcUaFeed feed)
     {
         _store = store;
         _alertRepo = alertRepo;
         _alertMonitor = alertMonitor;
-        _mqtt = mqtt;
+        _feed = feed;
     }
 
     [HttpGet("status")]
@@ -33,9 +33,10 @@ public class GasLeakController : ControllerBase
         if (target is not ("lot1" or "lot2"))
             return BadRequest($"Unknown or read-only valve target '{target}'.");
 
-        return await _mqtt.PublishValveCommandAsync(target)
+        var error = await _feed.SendValveCommandAsync(target);
+        return error == null
             ? Ok()
-            : Problem($"MQTT broker is not currently connected (or '{target}''s command topic isn't configured yet); the command was not sent.", statusCode: StatusCodes.Status503ServiceUnavailable);
+            : Problem(error, statusCode: StatusCodes.Status503ServiceUnavailable);
     }
 
     [HttpGet("alerts")]

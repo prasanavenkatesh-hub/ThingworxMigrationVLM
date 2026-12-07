@@ -2,10 +2,11 @@ using ControlTower.Models;
 
 namespace ControlTower.Services;
 
-// Latest value + Kepware quality of every tag on the Overall Safety topics, kept per tag (the Fire
-// Hydrant / Gas Leak stores drop q:false values and keep no per-tag quality, which ThingWorx's
-// HEALTH column and tag pop-up need - GetPropertyValuesVTQ). Filled by
-// OverallSafetyMqttBackgroundService, read by OverallSafetyService. In memory only.
+// Latest value + Kepware quality of every Overall Safety tag, kept per tag (the Fire Hydrant /
+// Gas Leak stores drop q:false values and keep no per-tag quality, which ThingWorx's HEALTH
+// column and tag pop-up need - GetPropertyValuesVTQ). Filled by OverallSafetyOpcUaFeed (topic =
+// its fixed source name; kept from the MQTT version, where staleness was per topic), read by
+// OverallSafetyService. In memory only.
 public class OverallSafetyTagStore
 {
     public record TagState(double? Value, bool Good, string Topic, DateTime ReceivedUtc);
@@ -20,7 +21,7 @@ public class OverallSafetyTagStore
         get { lock (_lock) { return _lastReceivedUtc; } }
     }
 
-    public void Update(string topic, OverallSafetyMqttPayload payload)
+    public void Update(string topic, OverallSafetyKepwarePayload payload)
     {
         var now = DateTime.UtcNow;
         lock (_lock)

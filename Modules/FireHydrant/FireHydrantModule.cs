@@ -1,7 +1,7 @@
 namespace ControlTower.Services;
 
-// Fire Hydrant Monitoring: MQTT -> state store, plus DB-backed alerts / pump count / pump duration.
-// Config: "FireHydrant" section (Database, Mqtt topics) + shared "Mqtt" broker.
+// Fire Hydrant Monitoring: Kepware (OPC UA) -> state store, plus DB-backed alerts / pump count / pump duration.
+// Config: "FireHydrant" section (Database, Tags) + shared "KepwareOpcUa" connection.
 public static class FireHydrantModule
 {
     public static IServiceCollection AddFireHydrantModule(this IServiceCollection services)
@@ -13,7 +13,8 @@ public static class FireHydrantModule
         services.AddSingleton<FireHydrantPumpCountLogger>();
         services.AddSingleton<FireHydrantPumpDurationRepository>();
         services.AddSingleton<FireHydrantPumpDurationLogger>();
-        services.AddHostedService<FireHydrantMqttBackgroundService>();
+        services.AddKepwareOpcUa();
+        services.AddHostedService<FireHydrantOpcUaFeed>();
         return services;
     }
 }
