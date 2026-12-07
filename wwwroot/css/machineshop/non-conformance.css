@@ -1,0 +1,94 @@
+/* Machine Shop > Non Conformance (tab-ms-nc). Classes prefixed ms-nc-; colours = the --ms-pdi-* tokens of
+   machine-shop.css (.ms-nc). Reuses the ms-pdi- tabs / date inputs / SUBMIT, the ms-gid- range buttons, head strip and
+   note (gauge-inspection.css) and the ms-gir-excel button (gauge-report.css). */
+
+.ms-nc {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 560px;
+    font-family: 'Inter', sans-serif;
+    color: var(--ms-pdi-text);
+}
+
+/* Title + Total Rows + THIS SHIFT / TODAY / CUSTOM (ThingWorx header row) */
+.ms-nc-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 10px 12px;
+    background: var(--ms-pdi-panel);
+    border: 1px solid var(--ms-pdi-border);
+    border-radius: 8px;
+}
+.ms-nc-title {
+    margin-right: auto;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--ms-pdi-accent);
+}
+.ms-nc-total { font-size: 13px; color: var(--ms-pdi-muted); white-space: nowrap; }
+.ms-nc-total b { color: var(--ms-pdi-text); font-size: 14px; }
+.ms-nc .ms-gid-dates { display: inline-flex; align-items: center; gap: 6px; }
+.ms-nc .ms-gid-dates[hidden] { display: none; }
+.ms-nc .ms-gid-dates .ms-pdi-date { width: 120px; }
+.ms-nc-machine { font-weight: 700; letter-spacing: 0.03em; }
+
+/* List */
+.ms-nc-grid {
+    overflow: auto;
+    max-height: calc(100vh - 300px);
+    min-height: 200px;
+    background: var(--ms-pdi-panel);
+    border: 1px solid var(--ms-pdi-border);
+    border-radius: 8px;
+}
+.ms-nc-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+.ms-nc-table th,
+.ms-nc-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--ms-pdi-border);
+    background: var(--ms-pdi-panel);
+    color: var(--ms-pdi-text);
+    text-align: left;
+    vertical-align: middle;
+}
+.ms-nc-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--ms-pdi-band);
+    font-weight: 700;
+    white-space: nowrap;
+}
+.ms-nc-code, .ms-nc-time, .ms-nc-qr { white-space: nowrap; }
+.ms-nc-param { min-width: 260px; }
+.ms-nc-limits { display: block; margin-top: 2px; font-size: 11px; color: var(--ms-pdi-muted); }
+.ms-nc-table td.ms-nc-val { color: var(--ms-pdi-nok); background: var(--ms-pdi-nok-soft); font-weight: 700; white-space: nowrap; }
+.ms-nc-empty { text-align: center !important; color: var(--ms-pdi-muted) !important; padding: 28px !important; }
+.ms-nc-table tbody tr:hover td { background-image: linear-gradient(var(--ms-pdi-accent-soft), var(--ms-pdi-accent-soft)); }
+
+/* Light theme: style.v2.css forces "body.light-mode th / td { ... !important }"; keep this list's own colours. */
+body.light-mode .ms-nc-table thead th {
+    background: var(--ms-pdi-band) !important;
+    color: var(--ms-pdi-text) !important;
+    border-color: var(--ms-pdi-border) !important;
+}
+body.light-mode .ms-nc-table td {
+    background-color: var(--ms-pdi-panel) !important;
+    border-color: var(--ms-pdi-border) !important;
+    color: var(--ms-pdi-text) !important;
+}
+body.light-mode .ms-nc-table td.ms-nc-val {
+    background-color: var(--ms-pdi-nok-soft) !important;
+    color: var(--ms-pdi-nok) !important;
+}
+body.light-mode .ms-nc-table td.ms-nc-empty { color: var(--ms-pdi-muted) !important; }

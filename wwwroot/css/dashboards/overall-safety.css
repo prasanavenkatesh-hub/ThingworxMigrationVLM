@@ -1,0 +1,492 @@
+/* =============================================================================================
+   Dashboards > Overall Safety Monitoring (tab-dashboard-1, prefix osd / .osd-)
+   Port of the ThingWorx mashups RE_OverallLayout_MU (plant map) + RE_OverallLayout_Child_MU (one
+   area card). Data: Modules/OverallSafety (GET /api/overallsafety/status). The map is drawn on a fixed 1800 x 900 canvas that overall-safety.js scales to fit
+   the pane (same approach as the Gas Leak canvas). The map is always dark (user's choice
+   2026-12-04); only the header row above it follows the light / dark theme.
+   ============================================================================================= */
+
+#tab-dashboard-1 {
+    flex-direction: column;
+    padding: 0;
+}
+
+/* ---- Header row (follows the theme) ---- */
+.osd-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+}
+
+.osd-title {
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--dark);
+}
+
+.osd-title small {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--gray);
+    margin-left: 8px;
+}
+
+.osd-header-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 13px;
+    color: var(--dark);
+}
+
+.osd-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.osd-key-swatch {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 2px solid transparent;
+}
+
+.osd-key-swatch.good   { background: var(--osd-good-bg);   border-color: var(--osd-good-line); }
+.osd-key-swatch.bad    { background: var(--osd-bad-bg);    border-color: var(--osd-bad-line); }
+.osd-key-swatch.nodata { background: var(--osd-nodata-bg); border-color: var(--osd-nodata-line); }
+
+.osd-status-badge {
+    padding: 3px 10px;
+    border-radius: 12px;
+    background: #9ca3af;
+    color: #1d1d1f;
+    font-weight: 700;
+    font-size: 12px;
+}
+
+.osd-status-badge.live   { background: #22c55e; }
+.osd-status-badge.nodata { background: #f59e0b; }
+.osd-status-badge.error  { background: #ef4444; color: #fff; }
+
+/* ---- Canvas (always dark) ---- */
+#tab-dashboard-1,
+.osd-modal {
+    --osd-good-bg: #c9f2a9;
+    --osd-good-line: #3f9b2f;
+    --osd-bad-bg: #f7c3c6;
+    --osd-bad-line: #e0303a;
+    --osd-nodata-bg: #d3d3d3;
+    --osd-nodata-line: #d3d3d3;
+    --osd-road: #44546a;
+    --osd-road-edge: #f3c84b;
+}
+
+.osd-canvas-wrap {
+    flex: 1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    overflow: hidden;
+    background: #171717;
+    min-height: 400px;
+}
+
+.osd-canvas-scaler {
+    position: relative;
+    overflow: hidden;
+}
+
+.osd-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1800px;
+    height: 900px;
+    transform-origin: top left;
+    display: flex;
+    background: #171717;
+    color: #fff;
+    font-family: 'Inter', sans-serif;
+}
+
+/* Full-height road on the far left (ThingWorx RE_ORG_Layout_RoadVertical) */
+.osd-road-left {
+    flex: 0 0 44px;
+    background: url('../../assets/overallsafety/road-vertical.png') top center / 100% auto repeat-y;
+}
+
+.osd-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* Top road (trees above) and bottom road (trees below) */
+.osd-road-top {
+    flex: 0 0 72px;
+    background: url('../../assets/overallsafety/road-top.png') left center / auto 100% repeat-x;
+}
+
+.osd-bottom {
+    flex: 0 0 72px;
+    display: flex;
+    align-items: stretch;
+}
+
+.osd-road-bottom {
+    background: url('../../assets/overallsafety/road-bottom.png') left center / auto 100% repeat-x;
+}
+
+/* 844px puts the Main Gate box under the road between the left block and the middle column */
+.osd-road-bottom.left  { flex: 0 0 844px; }
+.osd-road-bottom.right { flex: 1; }
+
+.osd-gate {
+    flex: 0 0 110px;
+    margin: 6px 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border: 4px solid rgba(249, 239, 107, 1);
+    background: #171717;
+    color: #fff;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+/* Abbreviations (ThingWorx bottom labels) */
+.osd-abbrev {
+    flex: 0 0 34px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px 0 14px;
+    font-size: 15px;
+    color: #fff;
+}
+
+.osd-abbrev b { color: #f3c84b; }
+
+/* ---- Body: test track + area blocks ---- */
+.osd-body {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    padding: 6px 0;
+}
+
+.osd-test-track {
+    flex: 0 0 96px;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    padding: 4px 8px 4px 4px;
+}
+
+.osd-test-track img {
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+}
+
+.osd-col,
+.osd-row {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+}
+
+.osd-col { flex-direction: column; }
+.osd-row { flex-direction: row; }
+.osd-grow { flex: 1 1 0; }
+
+.osd-block-left   { flex: 1 1 0; }
+.osd-block-middle { flex: 0 0 440px; }
+.osd-block-right  { flex: 0 0 390px; }
+
+/* Thin roads between blocks (ThingWorx RE_Safety_OverallLayout_Road_MD / _RoadVertical_MD) */
+.osd-hroad {
+    flex: 0 0 18px;
+    border-top: 2px solid var(--osd-road-edge);
+    border-bottom: 2px solid var(--osd-road-edge);
+    background:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.9) 0 12px, transparent 12px 24px) center / 100% 2px no-repeat,
+        var(--osd-road);
+}
+
+.osd-vroad {
+    flex: 0 0 18px;
+    border-left: 2px solid var(--osd-road-edge);
+    border-right: 2px solid var(--osd-road-edge);
+    background:
+        repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0 12px, transparent 12px 24px) center / 2px 100% no-repeat,
+        var(--osd-road);
+}
+
+.osd-empty {
+    flex: 1 1 0;
+}
+
+/* ---- Area card (RE_OverallLayout_Child_MU) ---- */
+.osd-card {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    margin: 4px;
+    border: 2px solid #c0c0c0;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #5c5c5c;
+}
+
+.osd-card-head {
+    flex: 0 0 36px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+    background: #efb70d;
+    border: none;
+    border-bottom: 5px solid #6e6e6e;
+    box-sizing: content-box;
+    color: rgba(121, 30, 12, 1);
+    font: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+
+.osd-card-head:hover { filter: brightness(1.06); }
+
+.osd-card-head .material-symbols-outlined {
+    font-size: 24px;
+    color: #3b2a12;
+}
+
+.osd-card-head span.osd-card-label {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.osd-card-body {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: space-evenly;
+    gap: 8px 10px;
+    padding: 8px;
+    min-height: 0;
+}
+
+/* ---- Tile (RE_OverallLayout_Child_Tab_MU) ---- */
+.osd-tile {
+    flex: 0 0 110px;
+    height: 84px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border-radius: 8px;
+    border: 2px solid var(--osd-nodata-line);
+    background: var(--osd-nodata-bg);
+    color: #222;
+}
+
+.osd-tile img {
+    width: 46px;
+    height: 46px;
+    object-fit: contain;
+}
+
+.osd-tile-msg {
+    max-width: 104px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.osd-tile.good { background: var(--osd-good-bg); border-color: var(--osd-good-line); }
+.osd-tile.bad  { background: var(--osd-bad-bg);  border-color: var(--osd-bad-line); }
+
+/* ---- SYSTEM panel (ThingWorx ptcs-grid on GetOverAll) ---- */
+.osd-system {
+    flex: 0 0 340px;
+    display: flex;
+    flex-direction: column;
+    margin: 4px;
+    border: 5px solid rgba(146, 161, 185, 1);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #dedede;
+}
+
+.osd-system-head,
+.osd-system-row {
+    display: grid;
+    grid-template-columns: 52px 1fr 64px 76px;
+    align-items: center;
+}
+
+.osd-system-head {
+    flex: 0 0 40px;
+    background: rgba(62, 76, 96, 1);
+    color: #fff;
+    font-weight: 700;
+}
+
+.osd-system-head .osd-sys-title { grid-column: 1 / 3; text-align: center; font-size: 17px; }
+.osd-system-head .osd-sys-col   { text-align: center; font-size: 14px; }
+
+.osd-system-rows {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    padding: 4px 0;
+}
+
+.osd-system-row {
+    min-height: 50px;
+    color: #222;
+    font-size: 16px;
+    font-weight: 700;
+    border-bottom: 1px solid #c8c8c8;
+}
+
+.osd-system-row:last-child { border-bottom: none; }
+
+.osd-system-row.link { cursor: pointer; }
+.osd-system-row.link:hover { background: #cfd6df; }
+
+.osd-system-row img {
+    width: 30px;
+    height: 30px;
+    object-fit: contain;
+    justify-self: center;
+}
+
+.osd-state {
+    justify-self: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+}
+
+.osd-state .material-symbols-outlined {
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.osd-state.good    { background: #2e9e44; }
+.osd-state.bad     { background: #e53935; }
+.osd-state.unknown { background: #1d1d1f; }
+.osd-state.nodata  { background: #9a9a9a; }
+
+/* ---- Area tag pop-up (ThingWorx RE_OverallLayout_ChildTag_Info_M, 600 x 500) ---- */
+.osd-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.6);
+}
+
+.osd-modal.open { display: flex; }
+
+.osd-modal-box {
+    width: 600px;
+    max-width: calc(100vw - 32px);
+    height: 500px;
+    max-height: calc(100vh - 32px);
+    display: flex;
+    flex-direction: column;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #232323;
+    color: #fff;
+    border: 1px solid #444;
+}
+
+.osd-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: #efb70d;
+    color: rgba(121, 30, 12, 1);
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.osd-modal-close {
+    border: none;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    display: inline-flex;
+}
+
+.osd-modal-body {
+    flex: 1;
+    overflow: auto;
+    padding: 12px 14px;
+}
+
+.osd-modal-body table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.osd-modal-body th,
+.osd-modal-body td {
+    padding: 7px 8px;
+    border-bottom: 1px solid #3a3a3a;
+    text-align: left;
+}
+
+/* Explicit colours: the shell light-mode table rules must not reach this (always dark) pop-up. */
+#osdModal .osd-modal-body td { color: #e5e5e5; background: transparent; }
+#osdModal .osd-modal-body th { color: #f3c84b; background: transparent; }
+
+.osd-quality {
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    background: #6b7280;
+}
+
+.osd-quality.good { background: #2e9e44; }
+.osd-quality.bad  { background: #e53935; }
+
+.osd-modal-empty {
+    padding: 40px 10px;
+    text-align: center;
+    color: #aaa;
+}

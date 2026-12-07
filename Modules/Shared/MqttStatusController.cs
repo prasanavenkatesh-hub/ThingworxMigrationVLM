@@ -16,14 +16,16 @@ public class MqttStatusController : ControllerBase
     private readonly GasLeakStateStore _gasLeak;
     private readonly EbRtmStateStore _ebRtm;
     private readonly EmsSolarStateStore _emsSolar;
+    private readonly OverallSafetyTagStore _overallSafety;
     private readonly double _staleAfterSeconds;
 
-    public MqttStatusController(FireHydrantStateStore fireHydrant, GasLeakStateStore gasLeak, EbRtmStateStore ebRtm, EmsSolarStateStore emsSolar, IConfiguration config)
+    public MqttStatusController(FireHydrantStateStore fireHydrant, GasLeakStateStore gasLeak, EbRtmStateStore ebRtm, EmsSolarStateStore emsSolar, OverallSafetyTagStore overallSafety, IConfiguration config)
     {
         _fireHydrant = fireHydrant;
         _gasLeak = gasLeak;
         _ebRtm = ebRtm;
         _emsSolar = emsSolar;
+        _overallSafety = overallSafety;
         _staleAfterSeconds = config.GetValue<double?>("Mqtt:StaleAfterSeconds") ?? 60;
     }
 
@@ -35,7 +37,8 @@ public class MqttStatusController : ControllerBase
             Build("Fire Hydrant", _fireHydrant.LastReceivedUtc),
             Build("LPG Gas Leak", _gasLeak.LastReceivedUtc),
             Build("EMS Renewable (Solar)", _emsSolar.LastReceivedUtc),
-            Build("EB-Real Time Monitoring", _ebRtm.LastReceivedUtc)
+            Build("EB-Real Time Monitoring", _ebRtm.LastReceivedUtc),
+            Build("Overall Safety", _overallSafety.LastReceivedUtc)
         });
     }
 

@@ -15,6 +15,10 @@ namespace ControlTower.Services;
 // Leak Test: LeakTestService (+ LeakTestController, api/machineshop/leaktest/...), port of the ThingWorx Thing
 // RE_MS_LeakTest_TH, read-only counts from [MachineShop:Database].[dbo].[MachineShopData] (merged from Prasanna's copy
 // 2026-11-16; its IMemoryCache is registered by ReportsModule).
+// Non Conformance: MachineShopNonConformanceService (+ MachineShopNonConformanceController, api/machineshop/nonconformance/...),
+// port of ThingWorx RE_non_conformance_mu / RE_Crank_case_TH.getNonConformanceData, read-only.
+// Conformance: MachineShopConformanceService (+ MachineShopConformanceController, api/machineshop/conformance/...),
+// port of ThingWorx RE_Gauge_ConfNonConf_MU / RE_GaugingReport_DB_TH.getGaugeConfNonConf[Monthly]Chart, read-only.
 public static class MachineShopModule
 {
     public static IServiceCollection AddMachineShopModule(this IServiceCollection services)
@@ -27,6 +31,8 @@ public static class MachineShopModule
         services.AddSingleton<MachineShopGaugeInspectionService>();
         services.AddSingleton<LeakTestService>();
         services.AddSingleton<MachineShopGaugeReportService>();
+        services.AddSingleton<MachineShopNonConformanceService>();
+        services.AddSingleton<MachineShopConformanceService>();
         return services;
     }
 }

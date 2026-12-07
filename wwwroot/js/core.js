@@ -43,7 +43,7 @@ function switchTab(tabId) {
 
     // Tab pane visibility
     document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
-    // Not every nav entry has a page yet (e.g. "Overview" / dashboard-1).
+    // Not every nav entry needs a pane of its own (e.g. the PokaYoke screens not built yet).
     const pane = document.getElementById(`tab-${tabId}`);
     if (pane) pane.classList.add('active');
 
@@ -56,13 +56,16 @@ function switchTab(tabId) {
     // is active.
     stopFireHydrantPolling();
     stopGasLeakPolling();
+    osdStop();
     stopEbRtmPolling();
     stopEmsSolarPolling();
     pkyStopPolling();
     msPdiStop();
     if (tabId !== 'summary-report') leaveSrTab();
 
-    if (tabId === 'fire-hydrant') {
+    if (tabId === 'dashboard-1') {
+        osdShow();              // Dashboards > Overall Safety Monitoring (overall-safety.js)
+    } else if (tabId === 'fire-hydrant') {
         startFireHydrantPolling();
     } else if (tabId === 'gas-leak') {
         startGasLeakPolling();
@@ -103,6 +106,10 @@ function switchTab(tabId) {
         msGidShow();            // Machine Shop > Gauge Inspection Data
     } else if (tabId === 'ms-gir') {
         msGirShow();            // Machine Shop > Gauge Inspection Report
+    } else if (tabId === 'ms-nc') {
+        msNcShow();             // Machine Shop > Non Conformance
+    } else if (tabId === 'ms-cf') {
+        msCfShow();             // Machine Shop > Conformance
     } else if (tabId === 'ms-leak-test') {
         loadMltDefaultView();   // Machine Shop > Leak Test (leak-test.js)
     }

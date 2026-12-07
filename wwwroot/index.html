@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="css/dashboards/gas-leak.css?v=1">
     <link rel="stylesheet" href="css/dashboards/ems-renewable.css?v=3">
     <link rel="stylesheet" href="css/dashboards/eb-rtm.css?v=1">
+    <link rel="stylesheet" href="css/dashboards/overall-safety.css?v=3">
     <link rel="stylesheet" href="css/reports/cylinder-head-leak.css?v=2">
     <link rel="stylesheet" href="css/reports/categorywise-rework.css?v=1">
     <link rel="stylesheet" href="css/reports/summary-report.css?v=2">
@@ -23,12 +24,14 @@
     <link rel="stylesheet" href="css/reports/process-parameter.css?v=1">
     <link rel="stylesheet" href="css/reports/ebrtm-reports.css?v=4">
     <link rel="stylesheet" href="css/pokayoke/pokayoke.css?v=19">
-    <link rel="stylesheet" href="css/machineshop/machine-shop.css?v=14">
+    <link rel="stylesheet" href="css/machineshop/machine-shop.css?v=16">
     <link rel="stylesheet" href="css/machineshop/history-card.css?v=5">
     <link rel="stylesheet" href="css/machineshop/part-param-config.css?v=3">
     <link rel="stylesheet" href="css/machineshop/control-charts.css?v=3">
     <link rel="stylesheet" href="css/machineshop/gauge-inspection.css?v=2">
     <link rel="stylesheet" href="css/machineshop/gauge-report.css?v=1">
+    <link rel="stylesheet" href="css/machineshop/non-conformance.css?v=1">
+    <link rel="stylesheet" href="css/machineshop/conformance.css?v=2">
     <link rel="stylesheet" href="css/machineshop/leak-test.css?v=5">
     <script src="lib/exceljs.min.js"></script>
     <script>
@@ -79,6 +82,9 @@
             if (typeof msOccRetheme === 'function') {
                 msOccRetheme();   // Online Control Charts: line chart colours
             }
+            if (typeof msCfRetheme === 'function') {
+                msCfRetheme();   // Machine Shop > Conformance charts
+            }
             if (typeof mltApplyTheme === 'function') {
                 mltApplyTheme();   // Machine Shop > Leak Test charts
             }
@@ -116,10 +122,10 @@
                             class="text">Dashboards</span>
                     </button>
                     <div id="dashboardsMenu" class="sub-menu" style="display: none; padding-left: 20px;">
-                        <button class="nav-item sub-item" onclick="switchTab('dashboard-1')" data-menu="dashboard-1"
-                            data-tooltip="Overview" style="font-size: 0.9em; padding: 5px 10px;">
-                            <span class="material-symbols-outlined icon" style="font-size: 18px;">analytics</span> <span
-                                class="text">Overview</span>
+                        <button class="nav-item sub-item" id="nav-dashboard-1" onclick="switchTab('dashboard-1')" data-menu="dashboard-1"
+                            data-tooltip="Overall Safety Monitoring" style="font-size: 0.9em; padding: 5px 10px;">
+                            <span class="material-symbols-outlined icon" style="font-size: 18px;">health_and_safety</span> <span
+                                class="text">Overall Safety Monitoring</span>
                         </button>
                         <button class="nav-item sub-item" onclick="switchTab('fire-hydrant')" data-menu="fire-hydrant"
                             data-tooltip="Fire Hydrant Monitoring" style="font-size: 0.9em; padding: 5px 10px;">
@@ -215,6 +221,16 @@
                             data-tooltip="Gauge Inspection Report" style="font-size: 0.9em; padding: 5px 10px;">
                             <span class="material-symbols-outlined icon" style="font-size: 18px;">table_view</span>
                             <span class="text">Gauge Inspection Report</span>
+                        </button>
+                        <button class="nav-item sub-item" id="nav-ms-nc" onclick="switchTab('ms-nc')" data-menu="ms-nc"
+                            data-tooltip="Non Conformance" style="font-size: 0.9em; padding: 5px 10px;">
+                            <span class="material-symbols-outlined icon" style="font-size: 18px;">report</span>
+                            <span class="text">Non Conformance</span>
+                        </button>
+                        <button class="nav-item sub-item" id="nav-ms-cf" onclick="switchTab('ms-cf')" data-menu="ms-cf"
+                            data-tooltip="Conformance" style="font-size: 0.9em; padding: 5px 10px;">
+                            <span class="material-symbols-outlined icon" style="font-size: 18px;">verified</span>
+                            <span class="text">Conformance</span>
                         </button>
                     </div>
                 </div>
@@ -2159,6 +2175,236 @@
                 </div>
             </div>
 
+            <!-- Machine Shop - Non Conformance (js/machineshop/non-conformance.js; ThingWorx RE_non_conformance_mu,
+                 Thing RE_Crank_case_TH.getNonConformanceData). Read-only: readings outside LSL / USL and Not OK. -->
+            <div id="tab-ms-nc" class="tab-pane">
+                <div class="ms-nc">
+                    <div class="ms-pdi-bar">
+                        <div class="ms-pdi-tabs" id="msNcTabs"></div>
+                    </div>
+                    <div class="ms-nc-bar">
+                        <div class="ms-nc-title">NON CONFORMANCE PARAMETER LIST</div>
+                        <span class="ms-nc-total">Total Rows : <b id="msNcTotal">0</b></span>
+                        <div class="ms-gid-seg" id="msNcRanges">
+                            <button type="button" data-range="shift">THIS SHIFT</button>
+                            <button type="button" data-range="today">TODAY</button>
+                            <button type="button" data-range="custom">CUSTOM</button>
+                        </div>
+                        <span class="ms-gid-dates" id="msNcDates" hidden>
+                            <input type="text" id="msNcFrom" class="ms-pdi-date" placeholder="From" readonly>
+                            <span class="ms-gid-dash">-</span>
+                            <input type="text" id="msNcTo" class="ms-pdi-date" placeholder="To" readonly>
+                            <button type="button" class="ms-pdi-submit" id="msNcSubmit">SUBMIT</button>
+                        </span>
+                        <button type="button" class="ms-gir-excel" id="msNcExcel" title="Download the list as Excel" disabled>
+                            <span class="material-symbols-outlined">download</span> Excel
+                        </button>
+                    </div>
+                    <div class="ms-gid-head">
+                        <span class="ms-nc-machine" id="msNcMachineName"></span>
+                        <span class="ms-gid-window" id="msNcWindow"></span>
+                    </div>
+                    <div class="ms-gid-note" id="msNcNote"></div>
+                    <div class="ms-nc-grid" id="msNcGrid"></div>
+                </div>
+            </div>
+
+            <!-- Machine Shop - Conformance (js/machineshop/conformance.js; ThingWorx RE_Gauge_ConfNonConf_MU,
+                 Thing RE_GaugingReport_DB_TH.getGaugeConfNonConf[Monthly]Chart). Read-only: conforming / non-conforming %. -->
+            <div id="tab-ms-cf" class="tab-pane">
+                <div class="ms-cf">
+                    <div class="ms-pdi-bar">
+                        <div class="ms-pdi-tabs" id="msCfTabs"></div>
+                    </div>
+                    <div class="ms-cf-bar">
+                        <select id="msCfCell" class="ms-gid-select" title="Cell"></select>
+                        <select id="msCfRole" class="ms-gid-select" title="Operator / Inspector readings">
+                            <option value="inspector">INSPECTOR</option>
+                            <option value="operator">OPERATOR</option>
+                        </select>
+                        <label class="ms-cf-check"><input type="checkbox" id="msCfCritical" checked> Critical</label>
+                        <label class="ms-cf-check"><input type="checkbox" id="msCfNonCritical" checked> Non Critical</label>
+                        <span class="ms-gid-dates">
+                            <input type="text" id="msCfFrom" class="ms-pdi-date" placeholder="From" readonly>
+                            <span class="ms-gid-dash">-</span>
+                            <input type="text" id="msCfTo" class="ms-pdi-date" placeholder="To" readonly>
+                        </span>
+                        <button type="button" class="ms-pdi-submit" id="msCfSubmit">SUBMIT</button>
+                        <button type="button" class="ms-pdi-submit ms-cf-summary-btn" id="msCfSummary" disabled>Summary</button>
+                    </div>
+                    <div class="ms-gid-head">
+                        <span class="ms-cf-machine" id="msCfMachineName"></span>
+                        <span class="ms-gid-window" id="msCfWindow"></span>
+                    </div>
+                    <div class="ms-gid-note" id="msCfNote"></div>
+                    <div class="ms-cf-grid" id="msCfGrid">
+                        <div class="ms-cf-loading" id="msCfLoading" role="status" aria-live="polite" hidden>
+                            <span class="ms-cf-spinner" aria-hidden="true"></span>
+                            <span class="ms-cf-loading-text">Loading…</span>
+                        </div>
+                        <div class="ms-cf-card"><div class="ms-cf-card-title">Conformance Chart</div><div class="ms-cf-chart"><canvas id="msCfChartDayOk"></canvas></div></div>
+                        <div class="ms-cf-card"><div class="ms-cf-card-title">Non Conformance Chart</div><div class="ms-cf-chart"><canvas id="msCfChartDayNok"></canvas></div></div>
+                        <div class="ms-cf-card"><div class="ms-cf-card-title">Monthly Conformance Chart</div><div class="ms-cf-chart"><canvas id="msCfChartMonthOk"></canvas></div></div>
+                        <div class="ms-cf-card"><div class="ms-cf-card-title">Monthly Non Conformance Chart</div><div class="ms-cf-chart"><canvas id="msCfChartMonthNok"></canvas></div></div>
+                    </div>
+                </div>
+                <div class="ms-pdi-modal ms-cf-modal" id="msCfModal" role="dialog" aria-modal="true" aria-labelledby="msCfModalTitle">
+                    <div class="ms-pdi-modal-box ms-cf-modal-box">
+                        <div class="ms-pdi-modal-head">
+                            <div>
+                                <div class="ms-pdi-modal-title" id="msCfModalTitle">Conformance Summary</div>
+                                <div class="ms-pdi-modal-sub" id="msCfModalSub"></div>
+                            </div>
+                            <button type="button" class="ms-pdi-modal-download" id="msCfExcel">Excel</button>
+                            <button class="ms-pdi-modal-close" type="button" id="msCfModalClose" title="Close" aria-label="Close">&times;</button>
+                        </div>
+                        <div class="ms-pdi-modal-body" id="msCfModalBody"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Overall Safety Monitoring (Dashboards > Overall Safety Monitoring; ThingWorx RE_OverallLayout_MU) -->
+            <div id="tab-dashboard-1" class="tab-pane">
+                <div class="osd-header-row">
+                    <div class="osd-title">Overall Safety Monitoring <small>Vallam Plant</small></div>
+                    <div class="osd-header-right">
+                        <span class="osd-key"><span class="osd-key-swatch good"></span> Good</span>
+                        <span class="osd-key"><span class="osd-key-swatch bad"></span> Bad</span>
+                        <span class="osd-key"><span class="osd-key-swatch nodata"></span> No data</span>
+                        <span class="osd-status-badge" id="osdStatusBadge">...</span>
+                    </div>
+                </div>
+                <div class="osd-canvas-wrap" id="osdCanvasWrap">
+                    <div class="osd-canvas-scaler" id="osdCanvasScaler">
+                        <div class="osd-canvas" id="osdCanvas">
+                            <div class="osd-road-left"></div>
+                            <div class="osd-main">
+                                <div class="osd-road-top"></div>
+                                <div class="osd-body">
+                                    <div class="osd-test-track"><img src="assets/overallsafety/test-track.png" alt="Test Track"></div>
+
+                                    <!-- Left block: VA | EA / MS, then PS1 | PS2 | Canteen -->
+                                    <div class="osd-col osd-block-left">
+                                        <div class="osd-row osd-grow">
+                                            <div class="osd-card" data-area="VA">
+                                                <button type="button" class="osd-card-head" onclick="osdOpenArea('VA')"><span class="material-symbols-outlined">two_wheeler</span><span class="osd-card-label">Vehicle Assembly</span></button>
+                                                <div class="osd-card-body"></div>
+                                            </div>
+                                            <div class="osd-vroad"></div>
+                                            <div class="osd-col osd-grow">
+                                                <div class="osd-card" data-area="EA">
+                                                    <button type="button" class="osd-card-head" onclick="osdOpenArea('EA')"><span class="material-symbols-outlined">settings</span><span class="osd-card-label">Engine Assembly</span></button>
+                                                    <div class="osd-card-body"></div>
+                                                </div>
+                                                <div class="osd-hroad"></div>
+                                                <div class="osd-card" data-area="MS">
+                                                    <button type="button" class="osd-card-head" onclick="osdOpenArea('MS')"><span class="material-symbols-outlined">precision_manufacturing</span><span class="osd-card-label">Machine Shop</span></button>
+                                                    <div class="osd-card-body"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="osd-hroad"></div>
+                                        <div class="osd-row osd-grow">
+                                            <div class="osd-card" data-area="PS1" style="flex-grow: 1.2;">
+                                                <button type="button" class="osd-card-head" onclick="osdOpenArea('PS1')"><span class="material-symbols-outlined">format_paint</span><span class="osd-card-label">Paint Shop 1</span></button>
+                                                <div class="osd-card-body"></div>
+                                            </div>
+                                            <div class="osd-vroad"></div>
+                                            <div class="osd-card" data-area="PS2" style="flex-grow: 1.2;">
+                                                <button type="button" class="osd-card-head" onclick="osdOpenArea('PS2')"><span class="material-symbols-outlined">format_paint</span><span class="osd-card-label">Paint Shop 2</span></button>
+                                                <div class="osd-card-body"></div>
+                                            </div>
+                                            <div class="osd-vroad"></div>
+                                            <div class="osd-col" style="flex: 0.75 1 0;">
+                                                <div class="osd-card" data-area="CANTEEN">
+                                                    <button type="button" class="osd-card-head" onclick="osdOpenArea('CANTEEN')"><span class="material-symbols-outlined">restaurant</span><span class="osd-card-label">Canteen</span></button>
+                                                    <div class="osd-card-body"></div>
+                                                </div>
+                                                <div class="osd-hroad"></div>
+                                                <div class="osd-empty"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="osd-vroad"></div>
+
+                                    <!-- Middle: CKD, RO/ETP/STP, LPG Yard | FH Room, MRS -->
+                                    <div class="osd-col osd-block-middle">
+                                        <div class="osd-card" data-area="CKD">
+                                            <button type="button" class="osd-card-head" onclick="osdOpenArea('CKD')"><span class="material-symbols-outlined">inventory_2</span><span class="osd-card-label">CKD</span></button>
+                                            <div class="osd-card-body"></div>
+                                        </div>
+                                        <div class="osd-hroad"></div>
+                                        <div class="osd-card" data-area="RO_ETP_STP">
+                                            <button type="button" class="osd-card-head" onclick="osdOpenArea('RO_ETP_STP')"><span class="material-symbols-outlined">water_drop</span><span class="osd-card-label">RO, ETP &amp; STP</span></button>
+                                            <div class="osd-card-body"></div>
+                                        </div>
+                                        <div class="osd-hroad"></div>
+                                        <div class="osd-row osd-grow">
+                                            <div class="osd-card" data-area="LPG YARD">
+                                                <button type="button" class="osd-card-head" onclick="osdOpenArea('LPG YARD')"><span class="material-symbols-outlined">propane_tank</span><span class="osd-card-label">LPG Yard</span></button>
+                                                <div class="osd-card-body"></div>
+                                            </div>
+                                            <div class="osd-vroad"></div>
+                                            <div class="osd-card" data-area="FIREHYDRANT">
+                                                <button type="button" class="osd-card-head" onclick="osdOpenArea('FIREHYDRANT')"><span class="material-symbols-outlined">fire_hydrant</span><span class="osd-card-label">FH Room</span></button>
+                                                <div class="osd-card-body"></div>
+                                            </div>
+                                        </div>
+                                        <div class="osd-hroad"></div>
+                                        <div class="osd-card" data-area="MRS">
+                                            <button type="button" class="osd-card-head" onclick="osdOpenArea('MRS')"><span class="material-symbols-outlined">electrical_services</span><span class="osd-card-label">MRS</span></button>
+                                            <div class="osd-card-body"></div>
+                                        </div>
+                                    </div>
+                                    <div class="osd-vroad"></div>
+
+                                    <!-- Right: EV Building, SYSTEM panel -->
+                                    <div class="osd-col osd-block-right">
+                                        <div class="osd-card" data-area="EV">
+                                            <button type="button" class="osd-card-head" onclick="osdOpenArea('EV')"><span class="material-symbols-outlined">electric_moped</span><span class="osd-card-label">EV Building</span></button>
+                                            <div class="osd-card-body"></div>
+                                        </div>
+                                        <div class="osd-hroad"></div>
+                                        <div class="osd-system">
+                                            <div class="osd-system-head">
+                                                <span class="osd-sys-title">SYSTEM</span>
+                                                <span class="osd-sys-col">LIVE</span>
+                                                <span class="osd-sys-col">HEALTH</span>
+                                            </div>
+                                            <div class="osd-system-rows" id="osdSystemRows"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="osd-bottom">
+                                    <div class="osd-road-bottom left"></div>
+                                    <div class="osd-gate">Main<br>Gate</div>
+                                    <div class="osd-road-bottom right"></div>
+                                </div>
+                                <div class="osd-abbrev">
+                                    <span><b>CKD:</b> Complete Knock Down</span>
+                                    <span><b>RO:</b> Reverse Osmosis</span>
+                                    <span><b>ETP:</b> Effluent Treatment Plant</span>
+                                    <span><b>STP:</b> Sewage Treatment Plant</span>
+                                    <span><b>MRS:</b> Main Sub-Station</span>
+                                    <span><b>EV:</b> Electric Vehicle</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Area tag pop-up -->
+                <div class="osd-modal" id="osdModal" onclick="if (event.target === this) osdCloseModal()">
+                    <div class="osd-modal-box">
+                        <div class="osd-modal-head">
+                            <span id="osdModalTitle"></span>
+                            <button type="button" class="osd-modal-close" onclick="osdCloseModal()" title="Close"><span class="material-symbols-outlined">close</span></button>
+                        </div>
+                        <div class="osd-modal-body" id="osdModalBody"></div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Fire Hydrant Monitoring Dashboard -->
             <div id="tab-fire-hydrant" class="tab-pane">
                 <div class="scada-scroll">
@@ -2958,12 +3204,13 @@
 
         <script src="lib/chart.min.js"></script>
         <!-- App scripts: shared shell first, then one file per module -->
-        <script src="js/core.js?v=16"></script>
+        <script src="js/core.js?v=21"></script>
         <script src="js/app-write-mode.js?v=1"></script> <!-- TEMPORARY: AppWriteMode -->
         <script src="js/dashboards/fire-hydrant.js?v=13"></script>
         <script src="js/dashboards/gas-leak.js?v=1"></script>
         <script src="js/dashboards/ems-renewable.js?v=3"></script>
         <script src="js/dashboards/eb-rtm.js?v=1"></script>
+        <script src="js/dashboards/overall-safety.js?v=2"></script>
         <script src="js/reports/biometric.js?v=1"></script>
         <script src="js/reports/main-line.js?v=1"></script>
         <script src="js/reports/poke-yoke.js?v=1"></script>
@@ -2985,6 +3232,8 @@
         <script src="js/machineshop/control-charts.js?v=3"></script>
         <script src="js/machineshop/gauge-inspection.js?v=2"></script>
         <script src="js/machineshop/gauge-report.js?v=1"></script>
+        <script src="js/machineshop/non-conformance.js?v=1"></script>
+        <script src="js/machineshop/conformance.js?v=2"></script>
         <script src="js/machineshop/leak-test.js?v=6"></script>
         <script src="js/pokayoke/overview.js?v=4"></script>
 </body>

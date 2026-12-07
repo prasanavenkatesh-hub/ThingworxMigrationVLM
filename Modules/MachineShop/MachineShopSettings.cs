@@ -13,6 +13,63 @@ public class MachineShopSettings
     public MachineShopControlChartsSettings ControlCharts { get; set; } = new();
     public MachineShopGaugeInspectionSettings GaugeInspection { get; set; } = new();
     public MachineShopGaugeReportSettings GaugeReport { get; set; } = new();
+    public MachineShopNonConformanceSettings NonConformance { get; set; } = new();
+    public MachineShopConformanceSettings Conformance { get; set; } = new();
+}
+
+// Machine Shop > Non Conformance (port of the ThingWorx RE_non_conformance_mu and its Things RE_Crank_case_TH /
+// RE_CrankCase_Helper_DB_TH): every reading outside its LSL / USL (and every Not OK of a go / no-go gauge) in a window.
+public class MachineShopNonConformanceSettings
+{
+    // Tabs in this order (ThingWorx RE_Machine_name_DT, by sequence). Database = the machine's ProQMS database with
+    // JobReading / JobParameter / PartParameter; empty = no data source. HasCells = JobReading / JobParameter have a
+    // LineName (cell) column (Cover LH yes, Crank Case LH no).
+    public List<MachineShopNcMachine> Machines { get; set; } = new();
+    // Tab selected when the screen opens (ThingWorx opened on CRANK CASE LH, which has no data since 2 Jul 2024).
+    public string DefaultMachine { get; set; } = "COVER LH";
+    // Leave out process parameters (JobParameter.IsProcessParameter = 'Y'), as ThingWorx did.
+    public bool ExcludeProcessParameters { get; set; } = true;
+    // OK / Not OK parameters (go / no-go gauges): JobParameter LSL / USL equal these values; reading 1 = OK, else Not OK.
+    public double AttributeLsl { get; set; } = -1.5;
+    public double AttributeUsl { get; set; } = 1.5;
+    // CUSTOM: at most this many production days; the From picker starts this many days before today.
+    public int MaxRangeDays { get; set; } = 31;
+    public int CustomDefaultDaysBack { get; set; } = 0;
+    // Most rows returned (newest first); the screen says when the list was cut.
+    public int MaxRows { get; set; } = 5000;
+}
+
+public class MachineShopNcMachine
+{
+    public string Name { get; set; } = "";
+    public string Database { get; set; } = "";
+    public bool HasCells { get; set; } = true;
+}
+
+// Machine Shop > Conformance (port of the ThingWorx RE_Gauge_ConfNonConf_MU and its Thing RE_GaugingReport_DB_TH):
+// conforming / non-conforming readings in % per production day (date range) and per month (financial year).
+public class MachineShopConformanceSettings
+{
+    // Tabs in this order (ThingWorx RE_Machine_name_DT). Database = the ProQMS database with JobReading / JobParameter /
+    // CriticalPartParameter; empty = no data source. HasCells = the tables have LineName (Cover LH yes, Crank Case LH no).
+    public List<MachineShopNcMachine> Machines { get; set; } = new();
+    public string DefaultMachine { get; set; } = "COVER LH";
+    // Cell list (ThingWorx CELL1 .. CELL6); value n matches JobReading.LineName LIKE CellPattern with {n} replaced.
+    public List<int> Cells { get; set; } = new() { 1, 2, 3, 4, 5, 6 };
+    public string CellPattern { get; set; } = "%Cell-{n}";
+    // Process codes LIKE this pattern are Inspector parameters, all others Operator (ThingWorx "%QF%").
+    public string InspectorProcessPattern { get; set; } = "%QF%";
+    public bool ExcludeProcessParameters { get; set; } = true;
+    // OK / Not OK gauges: LSL / USL equal these values; reading 1 = conforming, else non-conforming.
+    public double AttributeLsl { get; set; } = -1.5;
+    public double AttributeUsl { get; set; } = 1.5;
+    // Date range: at most MaxRangeDays production days; it opens on the last DefaultDaysBack days before today.
+    public int MaxRangeDays { get; set; } = 31;
+    public int DefaultDaysBack { get; set; } = 7;
+    // Monthly charts: financial year starting in this month (ThingWorx April).
+    public int FinancialYearStartMonth { get; set; } = 4;
+    // Finished months are kept this long in memory (only the running month is queried each time).
+    public int MonthCacheMinutes { get; set; } = 720;
 }
 
 // Machine Shop > Gauge Inspection Report (port of the ThingWorx RE_Gauging_Report_MU and its Thing

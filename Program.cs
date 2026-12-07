@@ -12,6 +12,7 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddReportsModule();
 builder.Services.AddFireHydrantModule();
 builder.Services.AddGasLeakModule();
+builder.Services.AddOverallSafetyModule();
 builder.Services.AddEmsModule();
 builder.Services.AddEbRtmModule();
 builder.Services.AddPokaYokeModule();

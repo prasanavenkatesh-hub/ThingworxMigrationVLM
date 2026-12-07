@@ -2,14 +2,17 @@
 
 /* ---- Colour tokens (dark = app default, body.light-mode = light). The pop-ups sit on <body>, outside .ms-pdi,
         so they get the same tokens. The History Card (.ms-hc), Part Parameter Config (.ms-ppc), Online Control
-        Charts (.ms-occ), Gauge Inspection Data (.ms-gid) and Gauge Inspection Report (.ms-gir) screens use them too. ---- */
+        Charts (.ms-occ), Gauge Inspection Data (.ms-gid), Gauge Inspection Report (.ms-gir), Non Conformance (.ms-nc)
+        and Conformance (.ms-cf) screens use them too. ---- */
 .ms-pdi,
 .ms-pdi-modal,
 .ms-hc,
 .ms-ppc,
 .ms-occ,
 .ms-gid,
-.ms-gir {
+.ms-gir,
+.ms-nc,
+.ms-cf {
     --ms-pdi-panel: var(--white);
     --ms-pdi-surface: rgba(255, 255, 255, 0.03);    /* table cells, inputs */
     --ms-pdi-band: #1f2632;                          /* table header band */
@@ -35,7 +38,9 @@ body.light-mode .ms-hc,
 body.light-mode .ms-ppc,
 body.light-mode .ms-occ,
 body.light-mode .ms-gid,
-body.light-mode .ms-gir {
+body.light-mode .ms-gir,
+body.light-mode .ms-nc,
+body.light-mode .ms-cf {
     --ms-pdi-surface: #f8fafc;
     --ms-pdi-band: #eef2f7;
     --ms-pdi-border: #dde3eb;

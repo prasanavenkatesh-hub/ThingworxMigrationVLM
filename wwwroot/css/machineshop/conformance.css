@@ -1,0 +1,122 @@
+/* Machine Shop > Conformance (tab-ms-cf). Classes prefixed ms-cf-; colours = the --ms-pdi-* tokens of
+   machine-shop.css (.ms-cf). Reuses the ms-pdi- tabs / date inputs / SUBMIT / pop-up and the ms-gid- selects, head
+   strip and note (gauge-inspection.css). */
+
+.ms-cf {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 560px;
+    font-family: 'Inter', sans-serif;
+    color: var(--ms-pdi-text);
+}
+
+/* Cell / role / critical / dates / SUBMIT / Summary (ThingWorx header row) */
+.ms-cf-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 10px 12px;
+    background: var(--ms-pdi-panel);
+    border: 1px solid var(--ms-pdi-border);
+    border-radius: 8px;
+}
+.ms-cf .ms-gid-dates { display: inline-flex; align-items: center; gap: 6px; }
+.ms-cf .ms-gid-dates .ms-pdi-date { width: 120px; }
+.ms-cf-check { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.ms-cf-check input { accent-color: var(--ms-pdi-accent); }
+.ms-cf-summary-btn:disabled { opacity: 0.5; cursor: default; }
+.ms-cf-machine { font-weight: 700; letter-spacing: 0.03em; }
+
+/* 2 x 2 charts */
+.ms-cf-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+.ms-cf-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--ms-pdi-panel);
+    border: 1px solid var(--ms-pdi-border);
+    border-radius: 10px;
+    padding: 10px 12px 12px;
+    min-width: 0;
+}
+.ms-cf-card-title { text-align: center; font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+.ms-cf-chart { position: relative; height: 260px; }
+@media (max-width: 1100px) {
+    .ms-cf-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Loading overlay over the charts (shown while the options or the data load) */
+.ms-cf-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--ms-pdi-panel) 72%, transparent);
+    backdrop-filter: blur(2px);
+    color: var(--ms-pdi-text);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+}
+.ms-cf-loading[hidden] { display: none; }
+.ms-cf-spinner {
+    width: 42px;
+    height: 42px;
+    border: 4px solid var(--ms-pdi-border);
+    border-top-color: var(--ms-pdi-accent);
+    border-radius: 50%;
+    animation: ms-cf-spin 0.8s linear infinite;
+}
+@keyframes ms-cf-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+    .ms-cf-spinner { animation-duration: 2.4s; }
+}
+
+/* Summary pop-up */
+.ms-cf-modal-box { width: min(900px, 96vw); }
+.ms-cf-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+.ms-cf-table th,
+.ms-cf-table td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--ms-pdi-border);
+    background: var(--ms-pdi-panel);
+    color: var(--ms-pdi-text);
+    text-align: right;
+    white-space: nowrap;
+}
+.ms-cf-table th:first-child,
+.ms-cf-table td:first-child { text-align: left; }
+.ms-cf-table thead th { position: sticky; top: 0; z-index: 1; background: var(--ms-pdi-band); font-weight: 700; }
+.ms-cf-table td.ms-cf-nok { color: var(--ms-pdi-nok); font-weight: 700; }
+.ms-cf-table tfoot td { font-weight: 700; background: var(--ms-pdi-band); }
+
+/* Light theme: style.v2.css forces "body.light-mode th / td { ... !important }"; keep this table's own colours. */
+body.light-mode .ms-cf-table thead th,
+body.light-mode .ms-cf-table tfoot td {
+    background: var(--ms-pdi-band) !important;
+    color: var(--ms-pdi-text) !important;
+    border-color: var(--ms-pdi-border) !important;
+}
+body.light-mode .ms-cf-table td {
+    background-color: var(--ms-pdi-panel) !important;
+    border-color: var(--ms-pdi-border) !important;
+    color: var(--ms-pdi-text) !important;
+}
+body.light-mode .ms-cf-table td.ms-cf-nok { color: var(--ms-pdi-nok) !important; }
