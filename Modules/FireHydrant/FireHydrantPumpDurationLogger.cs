@@ -17,6 +17,9 @@ public class FireHydrantPumpDurationLogger
     private readonly Dictionary<string, (long Id, DateTime StartTime)> _openSessions = new();
     private bool _initialized;
 
+    // Longest run the FH_Duration.[Duration] TIME column can hold.
+    private static readonly TimeSpan MaxStorableDuration = TimeSpan.FromDays(1);
+
     public FireHydrantPumpDurationLogger(FireHydrantPumpDurationRepository repo, ILogger<FireHydrantPumpDurationLogger> logger)
     {
         _repo = repo;
@@ -112,7 +115,19 @@ public class FireHydrantPumpDurationLogger
         _openSessions.Remove(pump);
         try
         {
-            await _repo.UpdateEndAsync(session.Value.Id, endTime, endTime - session.Value.StartTime);
+            // [Duration] is a SQL TIME column (max 23:59:59.9999999). A session open for 24 h or
+            // more was not watched to its end (app stopped / logging off mid-run), so its real stop
+            // time is unknown: close it with EndTime but leave Duration NULL instead of overflowing
+            // and leaving the row open forever (seen 2026-12-10: an 82-day-old 2026-09-18 row).
+            TimeSpan? duration = endTime - session.Value.StartTime;
+            if (duration < TimeSpan.Zero || duration >= MaxStorableDuration)
+            {
+                _logger.LogInformation(
+                    "Closing Fire Hydrant duration session {Id} for {Pump} (started {Start}) without a duration: open for {Open}, stop time unknown",
+                    session.Value.Id, pump, session.Value.StartTime, duration);
+                duration = null;
+            }
+            await _repo.UpdateEndAsync(session.Value.Id, endTime, duration);
         }
         catch (Exception ex)
         {

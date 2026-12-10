@@ -54,7 +54,8 @@ public class FireHydrantPumpDurationRepository
         return await conn.ExecuteScalarAsync<long>(sql, new { Date = startTime.Date, Pump = pump, StartTime = startTime });
     }
 
-    public async Task UpdateEndAsync(long id, DateTime endTime, TimeSpan duration)
+    // duration NULL = stop time unknown (session left open for 24 h or more; see the logger).
+    public async Task UpdateEndAsync(long id, DateTime endTime, TimeSpan? duration)
     {
         if (!_writesEnabled) return; // TEMPORARY: AppWriteMode (view-only copies)
         var sql = $@"

@@ -24,6 +24,7 @@ dotnet build ControlTower.csproj
 dotnet run --launch-profile http        # http://localhost:5059  (https profile: https://localhost:7015)
 ```
 - Swagger UI at `/swagger` in Development.
+- Production release: follow `DEPLOYMENT.md` (self-contained win-x64 publish to a folder **outside** the repo, IIS, `pki` folder needs Modify for the app pool, `App__WritesEnabled` only on the logging server). Never commit release packages.
 - Plant dependencies: SQL Server `10.130.1.73`, Kepware OPC UA server `opc.tcp://REVLMQAKPX.Eichergroup.com:49320` (None security, anonymous). Off the plant network the app still starts; dashboards show no data and the header pill shows "Kepware No Data". (MQTT was removed 2026-12-07.)
 - On some machines `dotnet` / PowerShell have been blocked by group policy. If you (Claude) can't build, say so explicitly and ask the developer to build; never claim a C# change compiles without a build.
 
@@ -92,7 +93,7 @@ Teammates sometimes develop in a full copy of the repo (e.g. `D:\RE\PowerBI_Repo
 5. Update README (their feature docs + Structure/Config/API sections) and this file.
 
 ## Data the app writes (everything else is read-only)
-**TEMPORARY view-only mode:** a running copy only writes (and sends Kepware commands) when `App:WritesEnabled` is `true`; the code default is `false` (view-only, header **View only**); this repo's `appsettings.json` has `false` too (turned on 2026-12-03, switched off again the same day at the user's request). Set it on the ONE machine that should keep the records, e.g. `setx App__WritesEnabled true` (new terminal) or a system environment variable, then restart the app; every other copy stays view-only by default. Every new write method must start with `if (!_writesEnabled) return;` (`AppWriteMode.IsEnabled(config)`), tagged `// TEMPORARY: AppWriteMode` - search that tag to remove it all later (details in `Modules/Shared/AppWriteMode.cs`).
+**TEMPORARY view-only mode:** a running copy only writes (and sends Kepware commands) when `App:WritesEnabled` is `true`; the code default is `false` (view-only, header **View only**); this repo's `appsettings.json` has `true` (on 2026-12-03, off the same day, on 2026-12-09, off 2026-12-10, on again the same day at the user's request - every copy built from the repo writes; set `App__WritesEnabled=false` on copies that must not). Set it on the ONE machine that should keep the records, e.g. `setx App__WritesEnabled true` (new terminal) or a system environment variable, then restart the app; every other copy stays view-only by default. Every new write method must start with `if (!_writesEnabled) return;` (`AppWriteMode.IsEnabled(config)`), tagged `// TEMPORARY: AppWriteMode` - search that tag to remove it all later (details in `Modules/Shared/AppWriteMode.cs`).
 **`ControlTowerVLM` is the app's only database for its own records** (each module's `<Name>:Database`). Don't write to the old `FireHydrant` / `LPGGasLeak` databases (moved 2026-10-26); new tables get a module prefix (`FH_`, `GasLeak_`, `EbC`) and their CREATE script in `Modules/<Name>/Sql/`. Exception: the History Card layout tables `RE_MSConfiguration` / `SPCMSconfiguration` keep their ThingWorx names; the app only reads them.
 
 | Module | Writes to | When |

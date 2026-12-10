@@ -387,8 +387,8 @@ async function fetchFireHydrantReport() {
 
 // Backend Duration values are SQL `time` (capped under 24h, so no day-prefix to worry about),
 // serialized as .NET's default "hh:mm:ss.fffffff" - trimmed to hh:mm:ss for display/CSV.
-function formatDuration(d) {
-    if (!d) return 'Ongoing';
+function formatDuration(d, endTime) {
+    if (!d) return endTime ? 'Unknown' : 'Ongoing'; // closed without a duration = stop time unknown (FH logger, sessions open 24 h+)
     const match = /^(\d+:\d{2}:\d{2})/.exec(d);
     return match ? match[1] : d;
 }
@@ -410,7 +410,7 @@ function renderFireHydrantReportDurationTable() {
             <td>${d.pump}</td>
             <td>${new Date(d.startTime).toLocaleString()}</td>
             <td>${d.endTime ? new Date(d.endTime).toLocaleString() : 'Ongoing'}</td>
-            <td>${formatDuration(d.duration)}</td>
+            <td>${formatDuration(d.duration, d.endTime)}</td>
         `;
         tbody.appendChild(tr);
     });
@@ -471,7 +471,7 @@ function downloadFireHydrantReportCsv() {
             d.pump,
             new Date(d.startTime).toLocaleString(),
             d.endTime ? new Date(d.endTime).toLocaleString() : 'Ongoing',
-            formatDuration(d.duration)
+            formatDuration(d.duration, d.endTime)
         ]);
         downloadCsvBlob('fire-hydrant-duration-report', header, rows);
     } else if (fireHydrantReportActiveTab === 'alerts') {

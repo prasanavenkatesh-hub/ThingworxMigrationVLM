@@ -41,10 +41,11 @@ Rule from the developer: no part of the code may leave the application vulnerabl
 | B3 | Database passwords (`factreread`, `Test`) are plain text in `appsettings.json` and in git | Anyone with the config file or the repo has the database logins | Environment variables / user-secrets / a protected config on the server; remove `Test` from the repo (new work never uses it) |
 | B4 | The `http` profile is used (port 5059); HTTPS is not enforced | Logins and data travel unencrypted | Use HTTPS in production (`UseHttpsRedirection`, a certificate on the server) |
 | B5 | Swagger UI | It lists every endpoint | Already shown only in Development. Make sure production runs with `ASPNETCORE_ENVIRONMENT=Production` |
+| B6 | A release package is committed to git: `Publish/ControlTowerVallam_20261203.zip` (130 MB, 621 files). Its `appsettings.json` contains the database passwords in 11 connection strings. It predates the OPC UA change (it still contains `MQTTnet.dll`) | Anyone with repo access gets the passwords; it also bloats the repo | Add `Publish/` to `.gitignore`; keep release packages outside the repo (see `DEPLOYMENT.md`); remove the zip from git (`git rm --cached`; earlier commits still contain it, so change the passwords as in B3) |
 
 ## Suggested order
 1. A4 and A5 (code only, no plant input).
 2. A1–A3 once the Kepware admin has given us the user and the certificates.
 3. B1 and B2 before writes are enabled on the logging machine or valve tags are configured.
-4. B3 and B4 before production.
+4. B3, B4 and B6 before production.
 5. A6 when convenient.
