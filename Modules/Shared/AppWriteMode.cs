@@ -27,9 +27,22 @@ namespace ControlTower.Services
     }
 
     // Rejects every POST / PUT / PATCH / DELETE to /api in a view-only copy. Today these are exactly
-    // the user actions that write (snoozes, Gas Leak valve command, EMS Other Source Update).
+    // the user actions that write (snoozes, Gas Leak valve command, EMS Other Source Update, Machine
+    // Shop Part Parameter Config), except the read-only POSTs in ReadOnlyPosts below.
     public class AppWriteModeMiddleware
     {
+        // Read-only endpoints that use POST only because their request is too long for a URL. Allowed
+        // in view-only copies. Keep this list short and add only endpoints that never write.
+        //   Engine Station reports (Modules/Reports/EngineStation/): the search runs a read-only stored
+        //   procedure; POST because up to 500 engine numbers + other multi-select filters would exceed
+        //   IIS's 2048-character query-string limit (added 2026-12-11).
+        private static readonly string[] ReadOnlyPosts =
+        {
+            "/api/reports/leak-station/data",
+            "/api/reports/pdi-station/data",
+            "/api/reports/engine-testbed/data"
+        };
+
         private readonly RequestDelegate _next;
         private readonly bool _enabled;
 
@@ -43,7 +56,7 @@ namespace ControlTower.Services
         {
             var method = context.Request.Method;
             var writes = HttpMethods.IsPost(method) || HttpMethods.IsPut(method) || HttpMethods.IsPatch(method) || HttpMethods.IsDelete(method);
-            if (!_enabled && writes && context.Request.Path.StartsWithSegments("/api"))
+            if (!_enabled && writes && context.Request.Path.StartsWithSegments("/api") && !IsReadOnlyPost(context.Request))
             {
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
                 await context.Response.WriteAsJsonAsync(new
@@ -54,6 +67,10 @@ namespace ControlTower.Services
             }
             await _next(context);
         }
+
+        private static bool IsReadOnlyPost(HttpRequest request) =>
+            HttpMethods.IsPost(request.Method)
+            && ReadOnlyPosts.Any(p => string.Equals(request.Path.Value?.TrimEnd('/'), p, StringComparison.OrdinalIgnoreCase));
     }
 }
 

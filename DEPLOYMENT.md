@@ -98,7 +98,7 @@ The server keeps every password in system environment variables, not in `appsett
 ### 1. Set the variables on the server
 
 Open **cmd as Administrator** and run the commands below.
-- Replace `<factreread password>` (the same in all 11 connection strings) and `<kepware password>` (the Kepware `OPCUser` login).
+- Replace `<factreread password>` (the same in all 12 connection strings) and `<kepware password>` (the Kepware `OPCUser` login).
 - Leave out the `App__WritesEnabled` line on every server except the one that keeps the DB records.
 - If a password contains `"` or `%`, `setx` mangles it. Set that variable in **System Properties → Environment Variables** instead.
 - Don't save these commands with the real passwords in a file.
@@ -122,6 +122,7 @@ setx /M ConnectionStrings__SummaryEA01Connection "Server=10.130.1.73;Database=RE
 setx /M ConnectionStrings__SummaryEA02Connection "Server=10.130.1.73;Database=RE_Vallam_J1EA2_Mainline_DB;User Id=factreread;Password=<factreread password>;MultipleActiveResultSets=true;Encrypt=False;TrustServerCertificate=True"
 setx /M ConnectionStrings__RejectionSummaryEA02Connection "Server=10.130.1.73;Database=RE_Vallam_J1EA2_Mainline_DB;User Id=factreread;Password=<factreread password>;MultipleActiveResultSets=true;Encrypt=False;TrustServerCertificate=True"
 setx /M ConnectionStrings__SubAssemblyReportConnection "Server=10.130.1.73;Database=RE_Vallam_J1EA2_SA_PTL_IPV_DB;User Id=factreread;Password=<factreread password>;MultipleActiveResultSets=true;Encrypt=False;TrustServerCertificate=True"
+setx /M ConnectionStrings__EngineStationConnection "Server=10.130.1.73;Database=FACTREPRDETL;User Id=factreread;Password=<factreread password>;MultipleActiveResultSets=true;Encrypt=False;TrustServerCertificate=True"
 
 iisreset
 ```
